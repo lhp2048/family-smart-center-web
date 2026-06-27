@@ -1,0 +1,17 @@
+{
+  "updatedAt": "2026-01-01T00:00:00+00:00",
+  "packages": [
+    {
+      "productId": "family_smart_center_web",
+      "title": "Web 门户",
+      "version": "0.3.0",
+      "port": 18024,
+      "zipFile": "family_smart_center_web.zip",
+      "monorepoPath": "family_smart_center_web",
+      "packageType": "static-web",
+      "defaultInstallDir": "~/family_smart_center_web",
+      "manifestFile": "family-product.json",
+      "portalInstall": "http://127.0.0.1:18024/deploy.html"
+    }
+  ]
+}

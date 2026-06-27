@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>服务安装 · 家庭智能中心</title>
+  <link rel="stylesheet" href="/css/portal.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">F</span>
+      Family<span>AI</span> · 服务安装
+    </div>
+    <nav class="site-nav">
+      <a href="/" data-nav="home">首页</a>
+      <a href="/marketing.html" data-nav="marketing">产品中心</a>
+      <a href="/portal.html" data-nav="portal">管理中心</a>
+      <a href="/deploy.html" data-nav="deploy">安装升级</a>
+      <a href="/settings.html" data-nav="settings">设置</a>
+    </nav>
+  </header>
+  <main class="page page-deploy">
+    <header class="page-header compact">
+      <span class="page-eyebrow">Deploy</span>
+      <h1>安装与升级</h1>
+      <p>上传 zip 压缩包，自动解析 <code>family-product.json</code> 并完成安装或版本升级。</p>
+    </header>
+
+    <section id="activeJobPanel" class="panel active-job-panel hidden" aria-live="polite">
+      <div class="active-job-inner">
+        <div class="active-job-copy">
+          <span class="active-job-eyebrow">后台任务</span>
+          <h2 class="active-job-title">安装进行中</h2>
+          <p id="activeJobSummary" class="muted">正在恢复任务信息…</p>
+          <p class="muted active-job-hint">刷新或关闭页面不会中断安装，日志会持续更新。</p>
+        </div>
+        <div class="active-job-actions">
+          <button type="button" id="scrollToLogBtn" class="btn btn-secondary">查看日志</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel deploy-workspace">
+      <div class="deploy-tab-bar" role="tablist" aria-label="安装与已安装">
+        <button type="button" class="deploy-tab is-active" role="tab" id="tabInstall" aria-selected="true" aria-controls="panelInstall" data-tab="install">
+          <span class="deploy-tab-icon" aria-hidden="true">📦</span>
+          <span class="deploy-tab-label">安装</span>
+        </button>
+        <button type="button" class="deploy-tab" role="tab" id="tabInstalled" aria-selected="false" aria-controls="panelInstalled" data-tab="installed">
+          <span class="deploy-tab-icon" aria-hidden="true">📋</span>
+          <span class="deploy-tab-label">已安装</span>
+          <span id="installedCount" class="deploy-tab-badge hidden" aria-hidden="true">0</span>
+        </button>
+      </div>
+
+      <div id="panelInstall" class="deploy-tab-panel" role="tabpanel" aria-labelledby="tabInstall">
+        <div class="deploy-section">
+          <div class="panel-header deploy-section-header">
+            <div>
+              <h2>上传压缩包</h2>
+              <p class="muted">
+                zip 根目录需包含 <code>family-product.json</code>（产品 id、版本、默认安装目录、端口等）。
+                解析后会提示<strong>安装</strong>或<strong>升级</strong>。
+              </p>
+            </div>
+          </div>
+          <div class="deploy-source-block">
+            <div class="deploy-block-head">
+              <span class="deploy-block-title">安装包来源</span>
+              <span class="deploy-block-tip muted">二选一</span>
+            </div>
+            <div class="deploy-file-picker">
+              <label class="deploy-file-zone" for="zipFile">
+                <span class="deploy-file-zone-icon" aria-hidden="true">📦</span>
+                <span class="deploy-file-zone-body">
+                  <span class="deploy-file-zone-text">本机 zip 压缩包</span>
+                  <span id="zipFileName" class="deploy-file-zone-name muted">未选择任何文件</span>
+                </span>
+                <span class="deploy-file-zone-btn">选择文件</span>
+              </label>
+              <input id="zipFile" class="deploy-file-input" type="file" accept=".zip,application/zip" />
+            </div>
+            <div class="deploy-or-divider" aria-hidden="true"><span>或</span></div>
+            <div class="form-row deploy-inline-row">
+              <label for="localPath">服务器本地 zip 路径</label>
+              <div class="deploy-input-wrap">
+                <span class="deploy-input-icon" aria-hidden="true">⌁</span>
+                <input id="localPath" type="text" placeholder="~/Downloads/your_product.zip" />
+              </div>
+            </div>
+          </div>
+
+          <div class="deploy-path-block">
+            <div class="deploy-block-head">
+              <span class="deploy-block-title">安装目录</span>
+              <span class="deploy-tag">可选</span>
+            </div>
+            <p class="muted deploy-block-desc">留空时使用 manifest 默认路径或已有安装记录；门户自升级时使用当前运行目录。</p>
+            <div class="deploy-input-wrap">
+              <span class="deploy-input-icon" aria-hidden="true">/</span>
+              <input id="installDirOverride" type="text" placeholder="例如 ~/family_smart_apps 或 C:\family_smart_apps" />
+            </div>
+            <div id="portalRuntimeHint" class="deploy-runtime-hint muted">当前门户运行目录：加载中…</div>
+          </div>
+
+          <div class="toolbar deploy-submit-bar">
+            <button type="button" id="analyzeBtn" class="btn btn-primary">解析安装包</button>
+          </div>
+        </div>
+
+        <div id="previewPanel" class="deploy-section hidden">
+          <div class="panel-header deploy-section-header">
+            <div>
+              <h2>安装包信息</h2>
+              <p class="muted">确认信息无误后执行安装或升级。</p>
+            </div>
+          </div>
+          <div id="previewBody"></div>
+          <div class="toolbar">
+            <button type="button" id="confirmBtn" class="btn btn-primary">确认执行</button>
+            <button type="button" id="cancelPreviewBtn" class="btn btn-danger">取消</button>
+          </div>
+        </div>
+
+        <div id="deployLogSection" class="deploy-section deploy-section-log">
+          <div class="panel-header deploy-section-header">
+            <div>
+              <h3>执行日志</h3>
+              <p class="muted">安装过程实时输出；刷新页面不会中断后台任务，会自动恢复进行中的任务。</p>
+            </div>
+            <p id="jobStatus" class="job-status-label muted"></p>
+          </div>
+          <pre id="deployLog" class="deploy-log">等待操作…</pre>
+        </div>
+      </div>
+
+      <div id="panelInstalled" class="deploy-tab-panel hidden" role="tabpanel" aria-labelledby="tabInstalled" hidden>
+        <div class="deploy-section">
+          <div class="panel-header deploy-section-header">
+            <div>
+              <h2>已安装产品</h2>
+              <p class="muted">安装记录保存在门户 <code>data/install-records.json</code>，并根据 manifest 检测目录与端口状态。</p>
+            </div>
+          </div>
+          <div id="installedSummary" class="installed-summary muted">加载安装记录…</div>
+          <div id="installedList" class="installed-list">
+            <div class="loading-state">加载安装记录…</div>
+          </div>
+          <pre id="installedRestartLog" class="deploy-log service-restart-log hidden">等待操作…</pre>
+        </div>
+      </div>
+    </section>
+    <div id="deployAuthGate" class="deploy-auth-gate hidden" aria-hidden="true" role="dialog" aria-labelledby="deployAuthGateTitle">
+      <div class="deploy-auth-gate-card">
+        <span class="deploy-auth-gate-icon" aria-hidden="true">🔒</span>
+        <h2 id="deployAuthGateTitle">需要管理员密码</h2>
+        <p class="muted">安装升级、重启服务等操作需先保存管理员密码，当前无法继续操作。</p>
+        <a class="btn btn-primary" href="/settings.html">前往设置</a>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <p>Family Smart Center · 局域网家庭服务门户</p>
+    <p class="muted"><a href="/portal.html">管理中心</a> · <a href="/settings.html">设置</a></p>
+  </footer>
+  <script type="module" src="/js/deploy.js"></script>
+</body>
+</html>

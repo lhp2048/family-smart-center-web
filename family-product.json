@@ -1,0 +1,41 @@
+{
+  "manifestVersion": 1,
+  "id": "family_smart_center_web",
+  "title": "Web 门户",
+  "subtitle": "家庭智能中心统一入口（产品中心、管理中心、服务安装）",
+  "version": "26.627.1904",
+  "port": 18024,
+  "defaultInstallDir": "~/family_smart_center_web",
+  "zipNameHint": "family_smart_center_web.zip",
+  "packageType": "static-web",
+  "monorepoPath": "family_smart_center_web",
+  "validateFiles": [
+    "index.html",
+    "portal_server.py",
+    "family-product.json",
+    "INSTALL.txt",
+    "install.bat",
+    "install.sh",
+    "service.bat",
+    "service.sh"
+  ],
+  "healthPath": "/",
+  "selfUpgrade": true,
+  "build": {
+    "windows": "scripts\\build_and_pack.bat",
+    "mac": "./scripts/build_and_pack.sh",
+    "linux": "./scripts/build_and_pack.sh",
+    "notes": "解压后 install.bat|install.sh 或 service.bat|service.sh <action>"
+  },
+  "platforms": {
+    "darwin": {
+      "serviceScript": "service.sh"
+    },
+    "linux": {
+      "serviceScript": "service.sh"
+    },
+    "windows": {
+      "serviceScript": "service.bat"
+    }
+  }
+}

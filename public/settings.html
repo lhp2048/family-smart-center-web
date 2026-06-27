@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>门户设置 · 家庭智能中心</title>
+  <link rel="stylesheet" href="/css/portal.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">F</span>
+      Family<span>AI</span> · 门户设置
+    </div>
+    <nav class="site-nav">
+      <a href="/" data-nav="home">首页</a>
+      <a href="/marketing.html" data-nav="marketing">产品中心</a>
+      <a href="/portal.html" data-nav="portal">管理中心</a>
+      <a href="/deploy.html" data-nav="deploy">安装升级</a>
+      <a href="/settings.html" data-nav="settings">设置</a>
+    </nav>
+  </header>
+  <main class="page">
+    <header class="page-header compact">
+      <span class="page-eyebrow">Settings</span>
+      <h1>门户设置</h1>
+      <p>配置默认首页与管理员密码；安装升级、保存设置、Skill 安装等写操作需正确密码。</p>
+    </header>
+    <section class="panel">
+      <div class="panel-header deploy-section-header">
+        <div>
+          <h2>默认首页</h2>
+          <p class="muted">访问 <code>/</code> 时自动跳转到产品中心或管理中心。</p>
+        </div>
+      </div>
+      <form id="settingsForm">
+        <div class="form-row">
+          <label>默认首页</label>
+          <div class="radio-group">
+            <label><input type="radio" name="defaultHome" value="marketing" checked /> 产品中心</label>
+            <label><input type="radio" name="defaultHome" value="portal" /> 管理中心</label>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button type="submit" class="btn btn-primary">保存</button>
+          <button type="button" id="resetBtn" class="btn btn-secondary">恢复默认首页</button>
+        </div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="panel-header deploy-section-header">
+        <div>
+          <h2>管理员密码</h2>
+          <p class="muted">
+            与服务端安装目录 <code>.env</code> 中的 <code>PORTAL_ADMIN_PASSWORD</code> 一致（默认 <code>admin</code>）。
+            保存后可在安装升级页进行安装、重启等操作。
+          </p>
+        </div>
+      </div>
+      <div class="form-row">
+        <label for="adminPassword">密码</label>
+        <div class="password-field-wrap">
+          <input id="adminPassword" type="password" placeholder="默认 admin" autocomplete="off" />
+          <button type="button" id="toggleAdminPasswordBtn" class="btn btn-secondary password-toggle-btn" aria-pressed="false">显示</button>
+        </div>
+        <p class="muted form-hint">保存在本浏览器会话中，关闭标签页后需重新填写。</p>
+      </div>
+      <div class="toolbar">
+        <button type="button" id="saveAdminPasswordBtn" class="btn btn-primary">保存密码</button>
+        <button type="button" id="clearAdminPasswordBtn" class="btn btn-secondary">清除</button>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>Family Smart Center · 局域网家庭服务门户</p>
+    <p class="muted"><a href="/portal.html">管理中心</a> · <a href="/deploy.html">安装升级</a></p>
+  </footer>
+  <script type="module" src="/js/settings.js"></script>
+</body>
+</html>

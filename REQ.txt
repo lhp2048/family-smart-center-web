@@ -1,0 +1,143 @@
+family_smart_center_web — Web 门户需求说明
+
+================================================================================
+
+
+
+一、定位
+
+--------------------------------------------------------------------------------
+
+家庭智能中心 Web 统一入口（:18024）：
+
+  · 产品宣传、管理入口、全局配置
+
+  · 通用 zip 安装/升级：解析包内 family-product.json，本地记录安装目录与版本
+
+
+
+与 family_smart_apps 解耦；各服务 zip 自带产品 manifest。
+
+
+
+
+
+二、安装包规范（family-product.json）
+
+--------------------------------------------------------------------------------
+
+  模板: family-product.template.json
+
+  总览: ../docs/FAMILY_PACKAGING.md
+
+
+
+  必填: manifestVersion(1), id, title
+
+  建议: version（pack 时自动写为 yy.Mdd.hhmm，如 26.627.1547）, port, defaultInstallDir, zipNameHint, packageType, monorepoPath
+
+        validateFiles, healthPath, skills（Agent Skill 清单）, platforms, build(文档用)
+
+  skills 段（可选）:
+    installScripts.workbuddy / cursor   各平台 install-workbuddy-skill.* / install-skill.*
+    items[]                             id, title, description, version, path
+    解析 zip 时展示；安装后写入 install-records.json；管理中心卡片可一键安装
+
+
+
+  build 打包时复制到 dist/ 根目录；打 zip 前 scripts/validate_manifest.py 校验。
+
+
+
+
+
+三、打包产物索引（构建侧）
+
+--------------------------------------------------------------------------------
+
+  dist_out/{productId}.package.json   单次打包侧车元数据
+
+  dist_out/package-index.json         各产品最近打包汇总（便于集成对照）
+
+
+
+  生成: scripts/pack.bat | pack.sh（build_and_pack 会自动调用）
+
+
+
+
+
+四、安装记录（运行侧）
+
+--------------------------------------------------------------------------------
+
+  data/install-records.json           本机已安装产品、目录、版本
+
+  data/staging/{id}.zip               解析后待确认暂存
+
+
+
+
+
+五、API
+
+--------------------------------------------------------------------------------
+
+  GET  /api/v1/portal/products        管理入口：内置三产品 + 其他已安装（含 skills 段）
+  POST /api/v1/portal/products/{id}/skills/install   安装 Skill 到 workbuddy|cursor
+  GET  /api/v1/portal/meta            调试：portalRoot、staticRoot、portalVersion、devMode
+  GET  /api/v1/deploy/installed
+  POST /api/v1/deploy/analyze
+  POST /api/v1/deploy/apply           异步安装，返回 jobId
+  GET  /api/v1/deploy/jobs/{id}        任务状态与增量日志（logOffset）
+  GET  /api/v1/deploy/jobs/active      进行中的任务（deploy 页刷新恢复）
+  GET/PUT /api/portal-config          仅 defaultHome（默认首页）
+
+  门户自升级（manifest selfUpgrade:true）：
+    未填安装目录时默认 portalRoot；apply 时强制对齐运行目录；
+    约 3 秒后后台 service install + restart。
+
+  内置产品（代码固定）：
+    智能家庭看板      family_smart_apps_web    :18027
+    智能家庭数据中心  family_smart_datacenter  :18025
+    智能家庭媒体中心  family_mediacenter       :18026
+  检测 zip 安装记录与端口运行状态；其他已安装 zip 排在后方
+
+
+
+
+
+六、构建与运行（scripts/ 目录）
+
+--------------------------------------------------------------------------------
+
+  说明: scripts/README.md
+
+
+
+  本地开发:  scripts/dev.bat | dev.sh          热重载，读 public/ + server/
+
+  组装 dist:  scripts/build.bat | build.sh
+
+  运行 dist:  scripts/serve.bat | serve.sh      须先 build
+
+  打 zip:     scripts/build_and_pack.bat | build_and_pack.sh   Win/Linux 打包
+
+  解压部署:   install.bat | install.sh（安装入口）
+              service.bat | service.sh <action>   install|start|stop|restart|status|uninstall
+  部署说明:   解压包内 INSTALL.txt（manifest 见 family-product.json）
+
+  初始化:    scripts/setup_venv.bat | setup_venv.sh
+
+  Skill:      本门户无 Agent Skill；其他产品在 family-product.json 的 skills 段声明，
+              安装后由管理中心卡片提供 WorkBuddy / Cursor 一键安装（见 REQ.txt §SKILL）
+
+
+
+  根目录 start.bat | start.sh 仅为快捷入口，内部调用 scripts/dev.*
+
+
+
+  新产品: 复制 family-product.template.json → 按 FAMILY_PACKAGING.md checklist
+
+

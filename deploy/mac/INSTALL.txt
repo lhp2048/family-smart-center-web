@@ -1,0 +1,58 @@
+家庭智能中心 Web 门户 — Mac 部署说明
+========================================
+
+解压后目录结构:
+  index.html              根路径（按配置跳转）
+  marketing.html          产品中心
+  portal.html             管理中心
+  deploy.html             从 zip 安装/升级其他服务
+  settings.html           门户设置（默认首页）
+  portal_server.py        FastAPI 入口
+  requirements.txt        Python 依赖
+  family-product.json     产品清单
+  server/                 Python 服务代码
+  scripts/                服务管理脚本（install/start/restart）
+  INSTALL.txt             本说明
+
+一、安装 Python 依赖
+  cd ~/family_smart_center_web
+  python3 -m venv .venv
+  .venv/bin/pip install -r requirements.txt
+
+二、安装为系统服务（登录自启，推荐）
+  chmod +x scripts/*.sh portal_server.py
+  ./scripts/install_service_mac.sh
+
+  局域网访问: http://<本机IP>:18024/
+  安装升级页: http://127.0.0.1:18024/deploy.html
+
+三、安装/升级其他 Family 服务
+  浏览器打开 deploy.html
+  上传 zip 或填写 ~/Downloads/xxx.zip 后解析并确认安装
+
+  门户自升级: 上传 family_smart_center_web.zip 后约 3 秒自动 install + restart
+    失败时: ./service.sh restart --force
+
+四、临时前台运行（不装 launchd）
+  ./scripts/start_service_mac.sh
+
+五、重启
+  ./scripts/restart_service_mac.sh --force
+
+六、查看状态 / 卸载
+  ./scripts/install_service_mac.sh --status
+  ./scripts/install_service_mac.sh --uninstall
+
+默认端口: 18024
+
+可选环境变量（推荐写入安装目录 `.env`，install 时自动生成，启动时自动加载）:
+  PORT                   监听端口（默认 18024）
+  HOST                   绑定地址（launchd 默认 0.0.0.0）
+  PORTAL_ADMIN_PASSWORD  管理员密码（默认 admin）
+
+运行时数据（首次使用后生成）:
+  data/install-records.json
+  site-config.json
+
+日志: ~/Library/Logs/family-smart-center-web/
+launchd: com.family.smart.center-web

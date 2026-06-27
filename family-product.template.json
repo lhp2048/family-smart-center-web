@@ -1,0 +1,53 @@
+{
+  "manifestVersion": 1,
+  "id": "your_product_id",
+  "title": "产品显示名",
+  "subtitle": "一句话说明",
+  "version": "0.1.0",
+  "port": 18099,
+  "defaultInstallDir": "~/your_product_id",
+  "zipNameHint": "your_product_id.zip",
+  "packageType": "static-web",
+  "monorepoPath": "your_project_dir",
+  "validateFiles": [
+    "index.html",
+    "INSTALL.txt",
+    "install.bat",
+    "install.sh",
+    "service.bat",
+    "service.sh"
+  ],
+  "healthPath": "/",
+  "statusPath": "/api/v1/health",
+  "selfUpgrade": false,
+  "skills": {
+    "installScripts": {
+      "workbuddy": {
+        "unix": "scripts/install-workbuddy-skill.sh",
+        "windows": "scripts/install-workbuddy-skill.bat"
+      },
+      "cursor": {
+        "unix": "scripts/install-skill.sh",
+        "windows": "scripts/install-skill.bat",
+        "args": ["--user"]
+      }
+    },
+    "items": []
+  },
+  "build": {
+    "windows": "scripts\\build_and_pack.bat",
+    "linux": "./scripts/build_and_pack.sh",
+    "notes": "build 段仅供文档与 CI 参考，门户安装时不读取"
+  },
+  "platforms": {
+    "darwin": {
+      "serviceScript": "service.sh"
+    },
+    "linux": {
+      "serviceScript": "service.sh"
+    },
+    "windows": {
+      "serviceScript": "service.bat"
+    }
+  }
+}

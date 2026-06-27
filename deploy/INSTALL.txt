@@ -1,0 +1,110 @@
+Family Smart Center Web Portal — 部署说明 (Windows / Linux / macOS)
+======================================================================
+
+zip 根目录解压后结构:
+  index.html, portal_server.py, family-product.json, INSTALL.txt
+  install.bat / install.sh     安装入口（等同 service.* install）
+  service.bat / service.sh     服务维护统一入口（REQ：单脚本 + 参数）
+  server/          Python 服务
+  scripts/         各平台底层脚本
+  data/            运行时数据
+
+默认端口: 18024
+默认监听: 0.0.0.0（允许局域网访问）
+
+初始配置（推荐）:
+  安装目录 .env          首次 install 时从 .env.example 自动生成
+  PORT                   监听端口（默认 18024）
+  HOST                   绑定地址（默认 0.0.0.0）
+  PORTAL_ADMIN_PASSWORD  管理员密码（默认 admin）
+
+Python: 需要 3.10+；./service.sh install 会自动选 python3.13/3.12/… 并重建旧 .venv
+  可选指定: PYTHON_BIN=python3.12 ./service.sh install
+Skill: 本服务无 WorkBuddy / Agent skill，无需 skill 安装脚本。
+
+======================================================================
+局域网无法访问？排查
+======================================================================
+
+1. 确认不是开发模式
+   开发 scripts/dev.sh 只监听 127.0.0.1，手机/其他电脑无法访问。
+   解决: ./service.sh stop  然后  ./service.sh install
+
+2. 确认监听地址
+   lsof -nP -iTCP:18024 -sTCP:LISTEN
+   应看到 *:18024 或 0.0.0.0:18024，而不是仅 127.0.0.1:18024
+
+3. macOS 防火墙
+   系统设置 > 网络 > 防火墙 — 允许 Python / 终端 传入连接
+
+4. Windows 防火墙
+   控制面板 — 允许 Python 通过专用/公用网络
+
+5. 使用局域网 IP 访问
+   http://192.168.x.x:18024/  （安装完成后 install 脚本会打印 LAN 地址）
+
+======================================================================
+服务维护（service.bat | service.sh）
+======================================================================
+
+  动作          Windows              Linux / macOS
+  ------------  -------------------  ---------------------------
+  安装+自启     service.bat install  ./service.sh install
+  启动          service.bat start    ./service.sh start
+  停止          service.bat stop     ./service.sh stop
+  重启          service.bat restart  ./service.sh restart --force
+  状态          service.bat status   ./service.sh status
+  卸载          service.bat uninstall ./service.sh uninstall
+
+  快捷安装（REQ install.bat/sh）:
+    install.bat
+    ./install.sh
+
+  Linux/macOS 首次:
+    chmod +x *.sh scripts/*.sh portal_server.py
+
+======================================================================
+Windows
+======================================================================
+
+1. 解压到例如 D:\family_smart_center_web
+2. service.bat install
+3. 浏览器: http://127.0.0.1:18024/
+4. 门户自升级: deploy.html 上传 zip 后约 3 秒自动 restart（失败时 service.bat restart）
+
+======================================================================
+Linux
+======================================================================
+
+1. unzip family_smart_center_web.zip -d ~/family_smart_center_web
+2. cd ~/family_smart_center_web
+3. chmod +x *.sh scripts/*.sh portal_server.py
+4. ./service.sh install
+5. 无登录自启: loginctl enable-linger $USER
+6. 日志: journalctl --user -u family-smart-center-web -f
+
+======================================================================
+macOS
+======================================================================
+
+1. unzip -d ~/family_smart_center_web && cd ~/family_smart_center_web
+2. chmod +x *.sh scripts/*.sh portal_server.py
+3. ./service.sh install
+4. 日志: ~/Library/Logs/family-smart-center-web/
+   launchd: com.family.smart.center-web
+
+======================================================================
+安装其他 Family 服务
+======================================================================
+
+http://<主机>:18024/deploy.html 上传 zip。
+
+门户自升级 (selfUpgrade): deploy.html 上传 zip 后自动 install + restart；失败时手动 service.bat restart 或 ./service.sh restart --force
+
+======================================================================
+开发机打包
+======================================================================
+
+  Windows:  scripts\build_and_pack.bat
+  Linux/Mac: ./scripts/build_and_pack.sh
+  规范: docs/FAMILY_PACKAGING.md

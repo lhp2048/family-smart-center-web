@@ -41,6 +41,16 @@ def normalize_manifest(data: dict[str, Any]) -> dict[str, Any]:
 
     skills = normalize_skills(data)
 
+    endpoints = data.get("endpoints")
+    normalized_endpoints: dict[str, str] = {}
+    if isinstance(endpoints, dict):
+        for key, value in endpoints.items():
+            if value is None:
+                continue
+            text = str(value).strip()
+            if text:
+                normalized_endpoints[str(key)] = text
+
     result = {
         "manifestVersion": 1,
         "id": str(data["id"]).strip(),
@@ -54,6 +64,7 @@ def normalize_manifest(data: dict[str, Any]) -> dict[str, Any]:
         "monorepoPath": str(data.get("monorepoPath") or ""),
         "validateFiles": [str(item) for item in validate_files],
         "healthPath": str(data.get("healthPath") or "/"),
+        "endpoints": normalized_endpoints,
         "selfUpgrade": bool(data.get("selfUpgrade")),
         "platforms": data.get("platforms") if isinstance(data.get("platforms"), dict) else {},
         "build": data.get("build") if isinstance(data.get("build"), dict) else {},

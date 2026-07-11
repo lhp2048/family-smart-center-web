@@ -102,9 +102,13 @@ def _self_upgrade_dir_hint(root: Path, target: Path) -> dict[str, Any] | None:
         "warning": (
             f"安装目录与当前运行目录不一致：zip 将解压到 {target}，"
             f"但本页服务来自 {portal_root}。自升级后可能仍看不到新功能；"
-            f"请清空「安装目录」或改为 {portal_root} 后重新解析。"
+            f"门户自升级包解析时会自动使用运行目录 {portal_root}。"
         ),
     }
+
+
+def _product_installed_at(install_dir: Path, validate_files: list[str]) -> bool:
+    return install_dir.is_dir() and all((install_dir / name).is_file() for name in validate_files)
 
 
 def _resolve_target_install_dir(
@@ -115,10 +119,12 @@ def _resolve_target_install_dir(
     logs: list[str],
     *,
     job_writer: JobLogWriter | None = None,
-) -> Path:
+) -> tuple[Path, str]:
     explicit = install_dir.strip() if install_dir else ""
     if explicit:
-        return _validate_install_dir(explicit, logs)
+        resolved = _validate_install_dir(explicit, logs)
+        return resolved, "override"
+
     if manifest.get("selfUpgrade"):
         portal_root = root.resolve()
         _log(
@@ -126,9 +132,41 @@ def _resolve_target_install_dir(
             f"门户自升级: 默认使用当前运行目录 {portal_root}（非 manifest 默认路径）",
             job_writer,
         )
-        return _validate_install_dir(str(portal_root), logs)
-    default = (record.get("installDir") if record else None) or manifest["defaultInstallDir"]
-    return _validate_install_dir(default, logs)
+        resolved = _validate_install_dir(str(portal_root), logs)
+        return resolved, "self_upgrade"
+
+    validate_files = manifest["validateFiles"]
+    manifest_default = manifest["defaultInstallDir"]
+    product_id = manifest["id"]
+
+    if record and record.get("installDir"):
+        record_dir = Path(str(record["installDir"])).expanduser()
+        if _product_installed_at(record_dir, validate_files):
+            resolved = _validate_install_dir(str(record_dir), logs)
+            _log(
+                logs,
+                f"产品 {product_id} 已安装，使用本地记录目录: {resolved}",
+                job_writer,
+            )
+            return resolved, "record"
+
+    default_dir = Path(manifest_default).expanduser()
+    if _product_installed_at(default_dir, validate_files):
+        resolved = _validate_install_dir(manifest_default, logs)
+        _log(
+            logs,
+            f"产品 {product_id} 已安装，使用 manifest 默认目录: {resolved}",
+            job_writer,
+        )
+        return resolved, "default_installed"
+
+    resolved = _validate_install_dir(manifest_default, logs)
+    _log(
+        logs,
+        f"产品 {product_id} 未检测到已安装，使用 manifest 默认目录: {resolved}",
+        job_writer,
+    )
+    return resolved, "default"
 
 
 def _resolve_zip_source(
@@ -166,7 +204,6 @@ def analyze_package(
     *,
     upload: UploadFile | None = None,
     local_path: str | None = None,
-    install_dir: str | None = None,
 ) -> dict[str, Any]:
     logs: list[str] = []
     temp_dir: Path | None = None
@@ -183,8 +220,14 @@ def analyze_package(
             raise DeployError("请选择 zip 或填写服务器本地路径", logs)
 
         manifest, _prefix = find_manifest_in_zip(zip_path)
+        _log(
+            logs,
+            f"识别产品: {manifest['title']} ({manifest['id']}) v{manifest.get('version') or '?'}",
+        )
         record = find_record(root, manifest["id"])
-        target = _resolve_target_install_dir(root, manifest, record, install_dir, logs)
+        target, install_dir_from = _resolve_target_install_dir(
+            root, manifest, record, None, logs
+        )
         dir_hint = _self_upgrade_dir_hint(root, target) if manifest.get("selfUpgrade") else None
         if dir_hint:
             _log(logs, f"⚠ {dir_hint['warning']}")
@@ -210,6 +253,7 @@ def analyze_package(
             "manifest": manifest,
             "existingRecord": record,
             "installDir": str(target),
+            "installDirFrom": install_dir_from,
             "port": manifest.get("port"),
             "logs": logs,
             **suggestion,
@@ -300,25 +344,31 @@ def _stop_port(
     job_writer: JobLogWriter | None = None,
 ) -> None:
     if platform.system() == "Windows":
+        ps = (
+            f"$port = {int(port)}; $filter = 'python';"
+            "$conns = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue;"
+            "foreach ($c in $conns) {"
+            "  $p = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue;"
+            "  if (-not $p) { continue };"
+            "  if ($p.Name -notlike ('*' + $filter + '*')) { continue };"
+            "  Write-Output ($p.Name + '|' + $p.Id);"
+            "  Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue"
+            "}"
+        )
         try:
             output = subprocess.check_output(
-                ["netstat", "-ano"],
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
                 text=True,
                 stderr=subprocess.DEVNULL,
             )
         except (subprocess.CalledProcessError, FileNotFoundError):
             return
         for line in output.splitlines():
-            if f":{port} " in line and "LISTENING" in line:
-                parts = line.split()
-                if parts:
-                    pid = parts[-1]
-                    _log(logs, f"停止 Windows 端口 {port} 进程 PID={pid}", job_writer)
-                    subprocess.run(
-                        ["taskkill", "/PID", pid, "/F"],
-                        check=False,
-                        capture_output=True,
-                    )
+            line = line.strip()
+            if "|" not in line:
+                continue
+            name, pid = line.split("|", 1)
+            _log(logs, f"停止 Windows 端口 {port} 进程 {name} PID={pid}", job_writer)
         return
 
     try:
@@ -525,7 +575,7 @@ def apply_package(
         )
         manifest, _prefix = find_manifest_in_zip(zip_path)
         record = find_record(root, manifest["id"])
-        target = _resolve_target_install_dir(
+        target, _install_dir_from = _resolve_target_install_dir(
             root, manifest, record, install_dir, logs, job_writer=job_writer
         )
         dir_hint = _self_upgrade_dir_hint(root, target) if manifest.get("selfUpgrade") else None

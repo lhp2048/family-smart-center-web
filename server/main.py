@@ -6,7 +6,8 @@ from typing import Any, Optional
 
 import tempfile
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -14,6 +15,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from server.deploy.portal_products import build_portal_products
+from server.deploy.service_registry import build_portal_services
 from server.deploy.skills import SkillInstallError, install_product_skill
 from server.static_root import resolve_static_root
 from server.deploy.records import list_installed, remove_record
@@ -57,6 +59,14 @@ def create_app() -> FastAPI:
 
     app = FastAPI(title="Family Smart Center Web Portal", version="0.3.0")
 
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=False,
+        allow_methods=["GET", "OPTIONS"],
+        allow_headers=["*"],
+    )
+
     @app.get("/api/portal-config")
     def get_portal_config() -> dict[str, Any]:
         try:
@@ -85,10 +95,22 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.get("/api/v1/portal/products")
-    def portal_products() -> dict[str, Any]:
+    def portal_products(request: Request) -> dict[str, Any]:
         return {
             "ok": True,
-            "data": build_portal_products(root, config_path, example_path),
+            "data": build_portal_products(
+                root,
+                config_path,
+                example_path,
+                host_header=request.headers.get("host"),
+            ),
+        }
+
+    @app.get("/api/v1/portal/services")
+    def portal_services(request: Request) -> dict[str, Any]:
+        return {
+            "ok": True,
+            "data": build_portal_services(root, request.headers.get("host")),
         }
 
     @app.post("/api/v1/portal/products/{product_id}/skills/install")
@@ -120,7 +142,6 @@ def create_app() -> FastAPI:
 
     @app.post("/api/v1/deploy/analyze")
     async def deploy_analyze(
-        installDir: str = Form(default=""),
         localPath: str = Form(default=""),
         file: Optional[UploadFile] = File(default=None),
         _: None = Depends(require_admin),
@@ -129,7 +150,6 @@ def create_app() -> FastAPI:
             root,
             upload=file if file and file.filename else None,
             local_path=localPath.strip() or None,
-            install_dir=installDir.strip() or None,
         )
         status = 200 if result.get("ok") else 400
         return JSONResponse(status_code=status, content=result)

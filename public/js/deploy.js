@@ -41,13 +41,37 @@ let activeJobId = sessionStorage.getItem(JOB_KEY) || '';
 let logOffset = 0;
 let pollTimer = null;
 
+function resetForNewPackage() {
+  setInstallDirValue('');
+  clearPreview();
+}
+
 zipFileInput?.addEventListener('change', () => {
   const file = zipFileInput.files?.[0];
   if (zipFileName) {
     zipFileName.textContent = file ? file.name : '未选择任何文件';
   }
   zipFileZone?.classList.toggle('has-file', Boolean(file));
+  if (file && localPathInput) {
+    localPathInput.value = '';
+  }
+  resetForNewPackage();
 });
+
+localPathInput?.addEventListener('change', () => {
+  if (localPathInput?.value.trim() && zipFileInput) {
+    zipFileInput.value = '';
+    if (zipFileName) zipFileName.textContent = '未选择任何文件';
+    zipFileZone?.classList.remove('has-file');
+  }
+  resetForNewPackage();
+});
+
+function setInstallDirValue(value) {
+  if (installDirOverride) {
+    installDirOverride.value = value;
+  }
+}
 
 const PACKAGE_TYPE_LABELS = {
   'static-web': '静态 Web',
@@ -651,13 +675,15 @@ function buildAnalyzeForm() {
   const form = new FormData();
   const file = zipFileInput?.files?.[0];
   const localPath = localPathInput?.value.trim();
-  const installDir = installDirOverride?.value.trim();
   if (!file && !localPath) {
     throw new Error('请选择 zip 或填写服务器本地路径');
   }
-  if (file) form.append('file', file, file.name);
-  if (localPath) form.append('localPath', localPath);
-  if (installDir) form.append('installDir', installDir);
+  // 二选一：本地路径非空时优先，避免 file input 残留导致仍解析旧包
+  if (localPath) {
+    form.append('localPath', localPath);
+  } else if (file) {
+    form.append('file', file, file.name);
+  }
   return form;
 }
 
@@ -673,11 +699,17 @@ analyzeBtn?.addEventListener('click', async () => {
     return;
   }
   try {
+    setInstallDirValue('');
+    clearPreview();
     const form = buildAnalyzeForm();
-    appendLogLines(['正在解析安装包…'], { replace: true });
+    const sourceLabel = zipFileInput?.files?.[0]?.name
+      || localPathInput?.value.trim()
+      || '安装包';
+    appendLogLines([`正在解析: ${sourceLabel}`], { replace: true });
     const res = await fetch('/api/v1/deploy/analyze', {
       method: 'POST',
       headers: authHeaders(),
+      cache: 'no-store',
       body: form,
     });
     const body = await res.json();
@@ -688,12 +720,12 @@ analyzeBtn?.addEventListener('click', async () => {
       return;
     }
     previewState = body;
-    if (installDirOverride && !installDirOverride.value.trim()) {
-      installDirOverride.value = body.installDir || '';
-    }
+    setInstallDirValue(body.installDir || '');
     previewBody.innerHTML = buildPreviewHtml(body);
     previewPanel.classList.remove('hidden');
-    showToast(`已解析：${body.actionLabel}`, 'ok');
+    const product = body.manifest?.title || body.manifest?.id || '产品';
+    const version = body.manifest?.version ? ` v${body.manifest.version}` : '';
+    showToast(`已解析：${product}${version} · ${body.actionLabel}`, 'ok');
   } catch (err) {
     appendLogLines(String(err.message || err), { replace: true });
     showToast('解析失败', 'err');

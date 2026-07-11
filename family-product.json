@@ -3,7 +3,7 @@
   "id": "family_smart_center_web",
   "title": "Web 门户",
   "subtitle": "家庭智能中心统一入口（产品中心、管理中心、服务安装）",
-  "version": "26.627.1904",
+  "version": "26.704.2302",
   "port": 18024,
   "defaultInstallDir": "~/family_smart_center_web",
   "zipNameHint": "family_smart_center_web.zip",

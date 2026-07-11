@@ -19,7 +19,7 @@ if not exist "%PY%" (
 "%PY%" -m pip install -r "%WEB_ROOT%\requirements.txt" -q
 
 echo Stopping process on port %PORT% ...
-call :kill_port
+call "%WEB_ROOT%\deploy\windows\kill_port_listener.bat" %PORT% python
 
 set "PORTAL_ROOT=%ROOT%"
 set "PORTAL_DEV=1"
@@ -37,11 +37,5 @@ echo ========================================
 
 "%PY%" "%WEB_ROOT%\scripts\run_dev.py"
 set "EXIT_CODE=%ERRORLEVEL%"
-call :kill_port
+call "%WEB_ROOT%\deploy\windows\kill_port_listener.bat" %PORT% python
 exit /b %EXIT_CODE%
-
-:kill_port
-for /f "tokens=5" %%a in ('netstat -ano ^| findstr ":%PORT%" ^| findstr "LISTENING"') do (
-  taskkill /F /T /PID %%a >nul 2>&1
-)
-exit /b 0

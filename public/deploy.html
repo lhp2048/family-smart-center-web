@@ -96,7 +96,7 @@
               <span class="deploy-block-title">安装目录</span>
               <span class="deploy-tag">可选</span>
             </div>
-            <p class="muted deploy-block-desc">留空时使用 manifest 默认路径或已有安装记录；门户自升级时使用当前运行目录。</p>
+            <p class="muted deploy-block-desc">解析时自动填入：若本地已安装则用安装目录，否则用包内 manifest 默认路径；确认前可手动修改。门户自升级时使用当前运行目录。</p>
             <div class="deploy-input-wrap">
               <span class="deploy-input-icon" aria-hidden="true">/</span>
               <input id="installDirOverride" type="text" placeholder="例如 ~/family_smart_apps 或 C:\family_smart_apps" />
@@ -164,6 +164,6 @@
     <p>Family Smart Center · 局域网家庭服务门户</p>
     <p class="muted"><a href="/portal.html">管理中心</a> · <a href="/settings.html">设置</a></p>
   </footer>
-  <script type="module" src="/js/deploy.js"></script>
+  <script type="module" src="/js/deploy.js?v=4"></script>
 </body>
 </html>

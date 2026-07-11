@@ -24,27 +24,23 @@ def _python_exe(web_root: Path) -> Path:
     return Path(sys.executable)
 
 
-def _kill_port_listeners(port: int) -> None:
+def _kill_port_listeners(port: int, proc_filter: str = "python") -> None:
     if sys.platform == "win32":
-        result = subprocess.run(
-            ["netstat", "-ano"],
+        ps = (
+            f"$port = {port}; $filter = '{proc_filter}';"
+            "$conns = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue;"
+            "foreach ($c in $conns) {"
+            "  $p = Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue;"
+            "  if (-not $p) { continue };"
+            "  if ($p.Name -notlike ('*' + $filter + '*')) { continue };"
+            "  Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue"
+            "}"
+        )
+        subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
             capture_output=True,
-            text=True,
             check=False,
         )
-        for line in result.stdout.splitlines():
-            if f":{port}" not in line or "LISTENING" not in line.upper():
-                continue
-            parts = line.split()
-            if not parts:
-                continue
-            pid = parts[-1]
-            if pid.isdigit() and pid not in {"0", str(os.getpid())}:
-                subprocess.run(
-                    ["taskkill", "/F", "/T", "/PID", pid],
-                    capture_output=True,
-                    check=False,
-                )
         return
 
     try:
@@ -61,7 +57,7 @@ def _stop_process(proc: subprocess.Popen[bytes]) -> None:
         return
     if sys.platform == "win32":
         subprocess.run(
-            ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+            ["taskkill", "/F", "/PID", str(proc.pid)],
             capture_output=True,
             check=False,
         )

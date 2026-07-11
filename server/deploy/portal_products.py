@@ -3,36 +3,18 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from server.deploy.portal_catalog import (
+    DEFAULT_INSTALL_IDS,
+    DEFAULT_PORTAL_PRODUCTS,
+    PORTAL_SELF_ID,
+)
 from server.deploy.records import list_installed
+from server.deploy.service_registry import build_portal_services
 from server.deploy.skills import list_skill_targets, resolve_product_skills
 
-PORTAL_SELF_ID = "family_smart_center_web"
-
-DEFAULT_PORTAL_PRODUCTS: list[dict[str, Any]] = [
-    {
-        "id": "family-smart-apps",
-        "title": "智能家庭看板",
-        "subtitle": "作业 · 积分 · 心愿 · 时光机",
-        "installProductId": "family_smart_apps_web",
-        "serviceUrl": "http://{host}:18027/",
-    },
-    {
-        "id": "family-datacenter",
-        "title": "智能家庭数据中心",
-        "subtitle": "AI 同步写入 · 标准 API · 后台管理",
-        "installProductId": "family_smart_datacenter",
-        "serviceUrl": "http://{host}:18025/admin",
-    },
-    {
-        "id": "family-mediacenter",
-        "title": "智能家庭媒体中心",
-        "subtitle": "统一下载与媒体管理",
-        "installProductId": "family_mediacenter",
-        "serviceUrl": "http://{host}:18026/",
-    },
-]
-
-DEFAULT_INSTALL_IDS = {item["installProductId"] for item in DEFAULT_PORTAL_PRODUCTS}
+DEFAULT_INSTALL_IDS = DEFAULT_INSTALL_IDS
+PORTAL_SELF_ID = PORTAL_SELF_ID
+DEFAULT_PORTAL_PRODUCTS = DEFAULT_PORTAL_PRODUCTS
 
 
 def _is_portal_self(product_id: str | None) -> bool:
@@ -92,9 +74,18 @@ def _card_from_installed(
     }
 
 
-def build_portal_products(root: Path, config_path: Path, example_path: Path) -> list[dict[str, Any]]:
+def build_portal_products(
+    root: Path,
+    config_path: Path,
+    example_path: Path,
+    *,
+    host_header: str | None = None,
+) -> list[dict[str, Any]]:
     """Management center cards: only zip-installed products, never the portal itself."""
     del config_path, example_path
+
+    services_payload = build_portal_services(root, host_header)
+    services_by_id = services_payload.get("services") or {}
 
     installed = [
         item
@@ -110,11 +101,18 @@ def build_portal_products(root: Path, config_path: Path, example_path: Path) -> 
         record = installed_by_id.get(install_id)
         if not record:
             continue
+        service = services_by_id.get(spec["id"]) or {}
+        service_url = service.get("primaryUrl") or spec.get("serviceUrl") or ""
+        if service_url and "{host}" in service_url:
+            host = services_payload["portal"]["origin"].split("://", 1)[-1]
+            if ":" in host:
+                host = host.rsplit(":", 1)[0]
+            service_url = service_url.replace("{host}", host)
         cards.append(
             _card_from_installed(
                 record,
                 group="default",
-                service_url=spec.get("serviceUrl") or "",
+                service_url=service_url,
                 title=spec["title"],
                 subtitle=spec["subtitle"],
                 card_id=spec["id"],

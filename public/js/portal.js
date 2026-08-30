@@ -28,12 +28,12 @@ function renderEntries(product) {
     if (product.notInstalledHint) {
       return `<p class="muted warn-text">${esc(product.notInstalledHint)} · <a href="/deploy.html">去安装</a></p>`;
     }
-    return '<div class="empty-hint muted">暂无入口</div>';
+    return '<p class="muted">暂无入口</p>';
   }
 
   return entries
     .map((entry) => {
-      const cls = entry.primary ? 'btn btn-primary' : 'btn btn-secondary';
+      const cls = entry.primary ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm';
       const target = entry.internal ? '_self' : '_blank';
       return `<a class="${cls}" href="${esc(entry.url)}" target="${target}" rel="noopener">${esc(entry.label)}</a>`;
     })
@@ -107,28 +107,23 @@ function renderProduct(product) {
   const meta = [];
   if (product.version) meta.push(`v${product.version}`);
   if (product.port) meta.push(`:${product.port}`);
-  if (product.installDir) meta.push(esc(product.installDir));
+  if (product.installDir) {
+    card.title = product.installDir;
+  }
 
   card.innerHTML = `
-    <div class="deploy-card-head">
+    <div class="product-card-head">
       <div>
         <h2>${esc(product.title)}</h2>
         <p class="muted">${esc(product.subtitle || '')}</p>
       </div>
       <div class="deploy-badges">${statusBadges(product)}</div>
     </div>
-    ${meta.length ? `<p class="product-meta muted">${meta.join(' · ')}</p>` : ''}
-    <div class="entry-list">${renderEntries(product)}</div>
+    ${meta.length ? `<p class="product-card-meta muted">${meta.join(' · ')}</p>` : ''}
+    <div class="product-card-actions">${renderEntries(product)}</div>
     ${renderSkillPanel(product)}
   `;
   return card;
-}
-
-function renderSectionLabel(text) {
-  const label = document.createElement('div');
-  label.className = 'product-section-label';
-  label.textContent = text;
-  return label;
 }
 
 function expandProductUrls(products) {
@@ -225,12 +220,7 @@ try {
   if (!products.length) {
     grid.innerHTML = '<p class="empty-hint muted">暂无已安装产品。请前往 <a href="/deploy.html">安装升级</a> 页安装服务。</p>';
   } else {
-    let otherStarted = false;
     products.forEach((product) => {
-      if (product.group === 'other' && !otherStarted) {
-        grid.appendChild(renderSectionLabel('其他产品'));
-        otherStarted = true;
-      }
       const card = renderProduct(product);
       grid.appendChild(card);
       bindSkillActions(card);

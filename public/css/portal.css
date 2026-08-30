@@ -20,6 +20,10 @@
   --shadow-sm: 0 8px 24px rgba(0, 0, 0, 0.22);
   --max-width: 1040px;
   --header-h: 64px;
+  --scrollbar-size: 10px;
+  --scrollbar-thumb: #6366f1;
+  --scrollbar-thumb-hover: #67e8f9;
+  --scrollbar-track: #0b0f17;
 }
 
 * {
@@ -28,6 +32,52 @@
 
 html {
   scroll-behavior: smooth;
+  color-scheme: dark;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* Firefox：只用标准属性。Chrome/Edge 若同时写 scrollbar-width，会忽略 ::-webkit-scrollbar。 */
+@supports (-moz-appearance: none) {
+  html,
+  body,
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track,
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb,
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--primary-strong), var(--secondary));
+  border-radius: 999px;
+  border: 2px solid var(--scrollbar-track);
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+html::-webkit-scrollbar-corner,
+body::-webkit-scrollbar-corner,
+*::-webkit-scrollbar-corner {
+  background: var(--scrollbar-track);
 }
 
 body {
@@ -468,6 +518,73 @@ a:hover {
   gap: 20px;
 }
 
+.page-portal {
+  max-width: 1200px;
+}
+
+.product-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.product-list > .empty-hint,
+.product-list > .loading-state,
+.product-list > .muted {
+  grid-column: 1 / -1;
+}
+
+.product-list .product-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.product-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.product-list .product-card h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.product-card-head .muted {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.product-list .deploy-badges {
+  justify-content: flex-end;
+  flex: 0 0 auto;
+}
+
+.product-card-meta {
+  margin: 10px 0 0;
+  font-size: 0.78rem;
+}
+
+.product-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.product-list .skill-panel {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.btn-sm {
+  padding: 6px 14px;
+  font-size: 0.82rem;
+}
+
 .product-card {
   position: relative;
   overflow: hidden;
@@ -770,17 +887,6 @@ a:hover {
 
 .toast.err {
   border-color: rgba(248, 113, 113, 0.5);
-}
-
-.product-section-label {
-  grid-column: 1 / -1;
-  margin: 8px 0 4px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  letter-spacing: 0.04em;
 }
 
 .product-editor {
@@ -1603,6 +1709,20 @@ code {
   color: var(--primary);
 }
 
+.portal-version {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary);
+  background: rgba(34, 211, 238, 0.08);
+  border: 1px solid rgba(34, 211, 238, 0.2);
+}
+
 .stats-row {
   display: flex;
   flex-wrap: wrap;
@@ -1631,6 +1751,12 @@ code {
   color: var(--text-muted);
 }
 
+@media (max-width: 1020px) {
+  .product-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 720px) {
   .site-header {
     flex-direction: column;
@@ -1648,6 +1774,10 @@ code {
 
   .page {
     padding: 24px 16px 40px;
+  }
+
+  .product-list {
+    grid-template-columns: 1fr;
   }
 
   .entry-editor {

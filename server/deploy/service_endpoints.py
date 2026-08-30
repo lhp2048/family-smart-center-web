@@ -36,6 +36,17 @@ PRODUCT_ENDPOINT_OVERRIDES: dict[str, dict[str, str]] = {
         "webPath": "/",
         "healthPath": "/",
     },
+    "family_game_box": {
+        "apiBasePath": "/api/v1",
+        "healthPath": "/api/v1/health",
+        "webPath": "/",
+    },
+    "family_guard": {
+        "apiBasePath": "/api/v1",
+        "adminPath": "/admin",
+        "healthPath": "/api/v1/health",
+        "webPath": "/admin",
+    },
 }
 
 

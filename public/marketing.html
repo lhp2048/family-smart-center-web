@@ -33,9 +33,9 @@
     <section class="marketing-section">
       <header class="marketing-section-head">
         <h2>家庭服务一览</h2>
-        <p class="muted">各服务独立端口，同一 Wi‑Fi 下用浏览器访问；安装与维护请使用顶栏「管理中心」「安装升级」。</p>
+        <p class="muted">家庭服务统一列出；同一 Wi‑Fi 下用浏览器访问对应端口。</p>
       </header>
-      <div class="product-showcase-grid">
+      <div class="product-showcase-grid" id="productShowcaseGrid">
         <article class="product-showcase-card" data-product-id="family_smart_apps_web">
           <div class="product-showcase-top">
             <span class="product-showcase-icon" aria-hidden="true">📱</span>
@@ -115,6 +115,45 @@
             <a class="product-open-link hidden" href="#" target="_blank" rel="noopener">打开服务</a>
           </div>
         </article>
+
+        <article class="product-showcase-card" data-product-id="family_game_box">
+          <div class="product-showcase-top">
+            <span class="product-showcase-icon" aria-hidden="true">🎮</span>
+            <div class="product-showcase-title">
+              <h3>家庭游戏盒</h3>
+              <span class="product-showcase-port">端口 :18029</span>
+            </div>
+          </div>
+          <p class="product-showcase-lead">家用小游戏在线网站，同一 Wi‑Fi 下打开即玩。</p>
+          <ul class="product-showcase-list">
+            <li>24 点挑战</li>
+            <li>舒尔特挑战（即将上线）</li>
+            <li>zip 安装，接入家庭中心</li>
+          </ul>
+          <div class="product-showcase-foot">
+            <span class="muted">休闲 · 全家</span>
+            <a class="product-open-link hidden" href="#" target="_blank" rel="noopener">打开游戏盒</a>
+          </div>
+        </article>
+        <article class="product-showcase-card" data-product-id="family_guard">
+          <div class="product-showcase-top">
+            <span class="product-showcase-icon" aria-hidden="true">🛡️</span>
+            <div class="product-showcase-title">
+              <h3>家庭守护</h3>
+              <span class="product-showcase-port">端口 :18030</span>
+            </div>
+          </div>
+          <p class="product-showcase-lead">家里电脑的在线管理，同一 Wi‑Fi 下打开后台。</p>
+          <ul class="product-showcase-list">
+            <li>设备在线状态</li>
+            <li>守护程序版本分发</li>
+            <li>zip 安装，接入家庭中心</li>
+          </ul>
+          <div class="product-showcase-foot">
+            <span class="muted">管理 · 家长</span>
+            <a class="product-open-link hidden" href="#" target="_blank" rel="noopener">打开家庭守护</a>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -130,9 +169,10 @@
     </section>
   </main>
   <footer class="site-footer">
-    <p>Family Smart Center · 局域网家庭服务</p>
+    <p>Family Smart Center · 局域网家庭服务 <span id="portalVersion" class="portal-version">v26.830.1715</span></p>
     <p class="muted"><a href="/portal.html">管理中心</a> · <a href="/settings.html">设置</a></p>
   </footer>
+  <script src="/js/version.js"></script>
   <script type="module" src="/js/marketing.js"></script>
 </body>
 </html>

@@ -35,6 +35,7 @@ from server.deploy.manifest import (
 )
 from server.deploy.paths import ensure_allowed_path
 from server.deploy.records import find_record, upsert_record
+from server.static_root import sync_extracted_static_into_public
 
 
 class DeployError(Exception):
@@ -483,6 +484,29 @@ def _quote_posix(value: str) -> str:
     return "'" + value.replace("'", "'\"'\"'") + "'"
 
 
+def build_unix_self_upgrade_script(
+    *,
+    target: Path,
+    script: Path,
+    install_args: list[str],
+    restart_args: list[str],
+    delay_sec: int,
+    runner: Path,
+) -> str:
+    """Background Mac/Linux self-upgrade: install, then always restart."""
+    install_cmd = " ".join([_quote_posix(str(script)), *map(_quote_posix, install_args)])
+    restart_cmd = " ".join([_quote_posix(str(script)), *map(_quote_posix, restart_args)])
+    return (
+        "#!/usr/bin/env bash\n"
+        "set -uo pipefail\n"
+        f"sleep {int(delay_sec)}\n"
+        f"cd {_quote_posix(str(target))}\n"
+        f"bash {install_cmd} || echo 'install failed, continue restart'\n"
+        f"bash {restart_cmd}\n"
+        f"rm -f {_quote_posix(str(runner))}\n"
+    )
+
+
 def _schedule_self_upgrade_restart(
     target: Path,
     platform_cfg: dict[str, Any],
@@ -522,16 +546,15 @@ def _schedule_self_upgrade_restart(
             return False
         runner = target / "data" / ".portal_self_upgrade_restart.sh"
         runner.parent.mkdir(parents=True, exist_ok=True)
-        install_cmd = " ".join([_quote_posix(str(script)), *map(_quote_posix, install_args)])
-        restart_cmd = " ".join([_quote_posix(str(script)), *map(_quote_posix, restart_args)])
         runner.write_text(
-            "#!/usr/bin/env bash\n"
-            "set -euo pipefail\n"
-            f"sleep {SELF_UPGRADE_DELAY_SEC}\n"
-            f"cd {_quote_posix(str(target))}\n"
-            f"bash {install_cmd}\n"
-            f"bash {restart_cmd}\n"
-            f"rm -f {_quote_posix(str(runner))}\n",
+            build_unix_self_upgrade_script(
+                target=target,
+                script=script,
+                install_args=install_args,
+                restart_args=restart_args,
+                delay_sec=SELF_UPGRADE_DELAY_SEC,
+                runner=runner,
+            ),
             encoding="utf-8",
         )
         runner.chmod(runner.stat().st_mode | 0o111)
@@ -617,6 +640,12 @@ def apply_package(
         _extract_zip(zip_path, target, logs, job_writer)
         _normalize_root(target, manifest["validateFiles"], logs, job_writer)
         _fix_shell_scripts(target, logs, job_writer)
+        if self_upgrade and sync_extracted_static_into_public(target):
+            _log(
+                logs,
+                "门户自升级: 已把新页面同步到 public/，避免仍显示旧卡片",
+                job_writer,
+            )
 
         system = platform.system().lower()
         platform_cfg = (manifest.get("platforms") or {}).get(

@@ -20,20 +20,21 @@
       <a href="/settings.html" data-nav="settings">设置</a>
     </nav>
   </header>
-  <main class="page">
+  <main class="page page-portal">
     <header class="page-header compact">
       <span class="page-eyebrow">Manage</span>
       <h1>管理中心</h1>
-      <p>仅展示已通过 zip 安装的产品（不含门户自身）。未安装请前往 <a href="/deploy.html">安装升级</a>。</p>
+      <p>列出所有已 zip 安装的产品（不含门户自身）。未安装请前往 <a href="/deploy.html">安装升级</a>。</p>
     </header>
-    <div id="productGrid" class="product-grid">
+    <div id="productGrid" class="product-list">
       <div class="loading-state">加载服务列表…</div>
     </div>
   </main>
   <footer class="site-footer">
-    <p>Family Smart Center · 局域网家庭服务门户</p>
+    <p>Family Smart Center · 局域网家庭服务门户 <span id="portalVersion" class="portal-version">v26.830.1715</span></p>
     <p class="muted"><a href="/deploy.html">安装升级</a> · <a href="/settings.html">设置</a></p>
   </footer>
+  <script src="/js/version.js"></script>
   <script type="module">
     import('/js/portal.js').catch((err) => {
       const grid = document.getElementById('productGrid');

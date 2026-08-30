@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Build dist + pack zip (Windows dev machine or Mac/Linux)
+# Build dist + pack zip (pack.sh now builds first)
 # Usage: ./scripts/build_and_pack.sh
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-"${SCRIPT_DIR}/build.sh"
 "${SCRIPT_DIR}/pack.sh"
 
 echo ""

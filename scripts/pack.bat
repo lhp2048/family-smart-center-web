@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 
-rem Pack dist into zip + validate manifest + write package-index
+rem Build dist from public/, then pack zip + validate manifest + write package-index
 rem Usage: scripts\pack.bat
 
 set "SCRIPT_DIR=%~dp0"
@@ -9,8 +9,12 @@ set "WEB_ROOT=%SCRIPT_DIR%.."
 set "DIST=%WEB_ROOT%\dist"
 set "OUT_DIR=%WEB_ROOT%\dist_out"
 
+echo Building dist from public/ ...
+call "%SCRIPT_DIR%build.bat"
+if errorlevel 1 exit /b 1
+
 if not exist "%DIST%\index.html" (
-  echo ERROR: %DIST%\index.html not found. Run scripts\build.bat first.
+  echo ERROR: %DIST%\index.html not found after build.
   exit /b 1
 )
 
@@ -38,5 +42,6 @@ if errorlevel 1 exit /b 1
 
 echo.
 echo Packed: %ZIP_FILE%
+echo Zip includes rebuilt public/ pages. Upload this file to Mac deploy page.
 
 endlocal

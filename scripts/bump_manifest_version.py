@@ -4,11 +4,20 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+_VERSION_SPAN = re.compile(
+    r'(<span\s+id="portalVersion"[^>]*>)(?:v)?[^<]*(</span>)',
+    re.IGNORECASE,
+)
+_ASSET_REF = re.compile(
+    r'(?P<pre>(?:href|src)=")(?P<path>/(?:css|js)/[^"?]+)(?:\?[^"]*)?(?P<post>")'
+)
 
 
 def format_portal_version(when: datetime | None = None) -> str:
@@ -18,6 +27,23 @@ def format_portal_version(when: datetime | None = None) -> str:
     mdd = f"{when.month}{when.day:02d}"
     hhmm = f"{when.hour:02d}{when.minute:02d}"
     return f"{yy}.{mdd}.{hhmm}"
+
+
+def stamp_html_version(dist_path: Path, version: str) -> int:
+    """Write packed version into footer spans and cache-bust css/js URLs."""
+    if not dist_path.is_dir():
+        return 0
+    count = 0
+    span_repl = rf"\1v{version}\2"
+    asset_repl = rf"\g<pre>\g<path>?v={version}\g<post>"
+    for html in sorted(dist_path.glob("*.html")):
+        text = html.read_text(encoding="utf-8")
+        new = _VERSION_SPAN.sub(span_repl, text)
+        new = _ASSET_REF.sub(asset_repl, new)
+        if new != text:
+            html.write_text(new, encoding="utf-8")
+            count += 1
+    return count
 
 
 def bump_manifest_version(
@@ -39,6 +65,7 @@ def bump_manifest_version(
         dist_manifest = dist_path / "family-product.json"
         if dist_manifest.is_file():
             dist_manifest.write_text(text, encoding="utf-8")
+        stamp_html_version(dist_path, version)
 
     return version
 

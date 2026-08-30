@@ -40,8 +40,8 @@ scripts\dev.bat
 | **`dev.bat` / `dev.sh`** | Win / Mac·Linux | **本地开发（推荐）**：热重载、读 `public/` + `server/`、`:18024` |
 | `build.bat` / `build.sh` | Win / Mac·Linux | 组装 `dist/`（含 zip 根目录 install/start/stop/restart） |
 | `serve.bat` / `serve.sh` | Win / Mac·Linux | 以 `dist/` 运行（模拟打包产物，无热重载） |
-| `pack.bat` / `pack.sh` | Win / Mac·Linux | 将 `dist/` 打 zip，校验 manifest，写 `dist_out/package-index.json` |
-| `build_and_pack.bat` / `.sh` | Win / Linux·Mac | `build` + `pack` |
+| `pack.bat` / `pack.sh` | Win / Mac·Linux | **先 build 再打 zip**（避免把过期 dist 打进包），写 `dist_out/package-index.json` |
+| `build_and_pack.bat` / `.sh` | Win / Linux·Mac | 等同 `pack.*` |
 | `stop.bat` | Windows | 开发时强制释放 `:18024` |
 | `validate_manifest.py` | 跨平台 | 校验 `family-product.json`（可选 `--dist`） |
 | `write_package_info.py` | 跨平台 | 打包后写入 `dist_out/*.package.json` |
@@ -93,10 +93,10 @@ scripts\serve.bat
 ### 3. 打门户 zip（发布 / 自升级）
 
 ```bat
-scripts\build_and_pack.bat
+scripts\pack.bat
 ```
 
-产物：`dist_out/family_smart_center_web.zip`
+或 `scripts\build_and_pack.bat`（内部同样会先 build）。产物：`dist_out/family_smart_center_web.zip`。上传到 Mac「安装升级」前请确认用的是这次刚打出的 zip。
 
 ### 4. 模拟解压安装
 

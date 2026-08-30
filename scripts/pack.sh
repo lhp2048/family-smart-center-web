@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 将 dist 打成 zip，校验 manifest，写入 package-index
+# 先组装 dist（从 public/），再打 zip
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -7,8 +7,11 @@ WEB_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 DIST="${WEB_ROOT}/dist"
 OUT_DIR="${WEB_ROOT}/dist_out"
 
+echo "Building dist from public/ ..."
+bash "${SCRIPT_DIR}/build.sh"
+
 if [[ ! -f "${DIST}/index.html" ]]; then
-  echo "错误: 请先执行 ./scripts/build.sh" >&2
+  echo "错误: 未找到 ${DIST}/index.html" >&2
   exit 1
 fi
 

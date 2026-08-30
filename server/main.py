@@ -17,7 +17,7 @@ from starlette.responses import Response
 from server.deploy.portal_products import build_portal_products
 from server.deploy.service_registry import build_portal_services
 from server.deploy.skills import SkillInstallError, install_product_skill
-from server.static_root import resolve_static_root
+from server.static_root import STATIC_NO_CACHE, resolve_static_root, should_disable_cache
 from server.deploy.records import list_installed, remove_record
 from server.deploy.admin_auth import DEFAULT_ADMIN_PASSWORD, verify_admin_password
 from server.deploy.restart_service import (
@@ -229,18 +229,15 @@ def create_app() -> FastAPI:
     app.state.portal_root = root
     app.state.static_root = static_root
 
-    if os.environ.get("PORTAL_DEV", "") == "1":
+    class NoCacheStaticMiddleware(BaseHTTPMiddleware):
+        async def dispatch(self, request: Request, call_next) -> Response:
+            response = await call_next(request)
+            if should_disable_cache(request.url.path):
+                response.headers["Cache-Control"] = STATIC_NO_CACHE
+                response.headers["Pragma"] = "no-cache"
+            return response
 
-        class DevNoCacheMiddleware(BaseHTTPMiddleware):
-            async def dispatch(self, request: Request, call_next) -> Response:
-                response = await call_next(request)
-                path = request.url.path
-                if path == "/" or path.endswith((".html", ".css", ".js")):
-                    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
-                    response.headers["Pragma"] = "no-cache"
-                return response
-
-        app.add_middleware(DevNoCacheMiddleware)
+    app.add_middleware(NoCacheStaticMiddleware)
 
     @app.post("/api/v1/portal/services/{product_id}/stop")
     def portal_stop_service(
@@ -309,8 +306,8 @@ def create_app() -> FastAPI:
         if not index.is_file():
             raise HTTPException(status_code=404, detail="index.html not found")
         response = FileResponse(index, media_type="text/html; charset=utf-8")
-        if os.environ.get("PORTAL_DEV", "") == "1":
-            response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["Cache-Control"] = STATIC_NO_CACHE
+        response.headers["Pragma"] = "no-cache"
         return response
 
     app.mount("/", StaticFiles(directory=str(static_root), html=True), name="static")

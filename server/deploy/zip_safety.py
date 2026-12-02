@@ -7,15 +7,19 @@ from server.deploy.manifest import ManifestError
 
 
 def is_safe_zip_member(name: str) -> bool:
-    if not name or name.endswith("/"):
-        return True  # directory entries ok if name otherwise safe
-    if "\\" in name:
+    if not name:
+        return True
+    # Directory entries end with /; strip and apply the same path checks as files.
+    check = name[:-1] if name.endswith("/") else name
+    if not check:
+        return True
+    if "\\" in check:
         return False
-    if name.startswith("/") or name.startswith("\\"):
+    if check.startswith("/") or check.startswith("\\"):
         return False
-    if len(name) >= 2 and name[1] == ":":
+    if len(check) >= 2 and check[1] == ":":
         return False
-    parts = name.split("/")
+    parts = check.split("/")
     if any(part == ".." for part in parts):
         return False
     if any(part.startswith("/") for part in parts):

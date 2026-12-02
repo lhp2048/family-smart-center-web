@@ -1,48 +1,35 @@
-#!/usr/bin/env bash
-# Service maintenance (single entry): install | start | stop | restart | status | uninstall
-# Usage: ./service.sh install [--port 18024]
-#        ./service.sh start
-#        ./service.sh stop
-#        ./service.sh restart [--force]
-#        ./service.sh status
-#        ./service.sh uninstall
-set -euo pipefail
+#!/bin/sh
+# MXOnePeer / portal: sh service.sh <action>
+# Extra args after the action are ignored. Internal helpers may be bash.
+set -eu
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SCRIPTS="${ROOT}/scripts"
+ROOT=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+SCRIPTS="$ROOT/scripts"
+ACTION=${1:-}
 
 usage() {
   cat <<'EOF'
-Usage: ./service.sh <action> [options]
+Usage: sh service.sh <action>
 
 Actions:
   install    Setup venv + autostart service
   start      Start service
   stop       Stop service
-  restart    Restart service (--force)
+  restart    Restart service
   status     Show service status
   diagnose   Check bind address + LAN self-test
   uninstall  Remove autostart + stop
 
 Examples:
-  ./service.sh install
-  ./service.sh install --port 18024
-  ./service.sh restart --force
+  sh service.sh install
+  sh service.sh restart
 EOF
 }
 
-if [[ $# -lt 1 ]]; then
-  usage >&2
-  exit 1
-fi
-
-ACTION="$1"
-shift
-
 case "$(uname -s)" in
   Darwin) PLATFORM_SUFFIX=mac ;;
-  Linux)  PLATFORM_SUFFIX=linux ;;
-  MINGW* | MSYS* | CYGWIN*)
+  Linux) PLATFORM_SUFFIX=linux ;;
+  MINGW*|MSYS*|CYGWIN*)
     echo "On Windows use: service.bat ${ACTION}" >&2
     exit 1
     ;;
@@ -52,48 +39,92 @@ case "$(uname -s)" in
     ;;
 esac
 
-case "${ACTION}" in
+run_helper() {
+  _script=$1
+  shift
+  if [ ! -f "$_script" ]; then
+    echo "Missing helper: $_script" >&2
+    echo "Run from the install directory (zip root), or build dist first." >&2
+    exit 1
+  fi
+  bash "$_script" "$@"
+}
+
+is_listening() {
+  _port=${PORT:-18024}
+  if command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$_port" -sTCP:LISTEN >/dev/null 2>&1
+    return $?
+  fi
+  if command -v ss >/dev/null 2>&1; then
+    ss -ltn 2>/dev/null | grep -q ":${_port}"
+    return $?
+  fi
+  return 1
+}
+
+case "$ACTION" in
   install)
-    exec bash "${SCRIPTS}/install_service_${PLATFORM_SUFFIX}.sh" "$@"
+    run_helper "$SCRIPTS/install_service_${PLATFORM_SUFFIX}.sh"
+    echo "installed"
     ;;
   start)
-    exec bash "${SCRIPTS}/start_service_${PLATFORM_SUFFIX}.sh" "$@"
+    run_helper "$SCRIPTS/start_service_${PLATFORM_SUFFIX}.sh"
+    echo "started"
     ;;
   stop)
-    exec bash "${SCRIPTS}/stop_service_${PLATFORM_SUFFIX}.sh" "$@"
+    run_helper "$SCRIPTS/stop_service_${PLATFORM_SUFFIX}.sh"
+    echo "stopped"
     ;;
   restart)
-    exec bash "${SCRIPTS}/restart_service_${PLATFORM_SUFFIX}.sh" "$@"
+    # Child helpers no-op when already listening unless --force is set.
+    # Portal/MXOnePeer pass action only; translate internally.
+    run_helper "$SCRIPTS/restart_service_${PLATFORM_SUFFIX}.sh" --force
+    echo "started"
     ;;
   status)
-    exec bash "${SCRIPTS}/install_service_${PLATFORM_SUFFIX}.sh" --status "$@"
+    run_helper "$SCRIPTS/install_service_${PLATFORM_SUFFIX}.sh" --status
+    if is_listening; then
+      echo "running"
+    else
+      echo "stopped"
+    fi
     ;;
   diagnose)
-    if [[ -f "${SCRIPTS}/lib/service_common.sh" ]]; then
-      # shellcheck source=lib/service_common.sh
-      source "${SCRIPTS}/lib/service_common.sh"
+    if [ ! -f "$SCRIPTS/lib/service_common.sh" ]; then
+      echo "service_common.sh not found" >&2
+      exit 1
     fi
-    if [[ -f "${SCRIPTS}/lib/resolve_python.sh" ]]; then
-      # shellcheck source=lib/resolve_python.sh
-      source "${SCRIPTS}/lib/resolve_python.sh"
-      show_portal_python_info "${ROOT}"
-    fi
-    if declare -F run_diagnose >/dev/null; then
-      run_diagnose "${PORT:-18024}" "0.0.0.0"
-      exit $?
-    fi
-    echo "service_common.sh not found" >&2
-    exit 1
+    bash -c '
+      set -euo pipefail
+      ROOT="$1"
+      SCRIPTS="$2"
+      # shellcheck disable=SC1091
+      . "$SCRIPTS/lib/service_common.sh"
+      if [ -f "$SCRIPTS/lib/resolve_python.sh" ]; then
+        . "$SCRIPTS/lib/resolve_python.sh"
+        show_portal_python_info "$ROOT"
+      fi
+      if declare -F run_diagnose >/dev/null; then
+        run_diagnose "${PORT:-18024}" "0.0.0.0"
+        exit $?
+      fi
+      echo "service_common.sh not found" >&2
+      exit 1
+    ' _ "$ROOT" "$SCRIPTS"
     ;;
   uninstall)
-    exec bash "${SCRIPTS}/install_service_${PLATFORM_SUFFIX}.sh" --uninstall "$@"
+    run_helper "$SCRIPTS/install_service_${PLATFORM_SUFFIX}.sh" --uninstall
+    echo "uninstalled"
     ;;
-  -h | --help | help)
+  -h|--help|help)
     usage
     exit 0
     ;;
   *)
-    echo "Unknown action: ${ACTION}" >&2
+    if [ -n "$ACTION" ]; then
+      echo "Unknown action: ${ACTION}" >&2
+    fi
     usage >&2
     exit 1
     ;;

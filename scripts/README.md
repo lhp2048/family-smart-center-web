@@ -32,6 +32,20 @@ scripts\dev.bat
 
 ---
 
+## MXOnePeer / 门户安装包约定
+
+同一份 zip 同时给 Family Smart 门户与 MXOnePeer 节点使用。打包与维护脚本需对齐：
+
+- Zip 成员路径仅用 `/`，禁止 `..`、绝对路径、盘符、`\`、符号链接；打包走 `make_zip.py`（`pack.bat` / `pack.sh` 统一调用）。
+- Unix 调用：`sh service.sh <action>`（不用 `bash`）；门户/MXOnePeer **不传** `--port` / `--force`。
+- Windows：`service.bat <action>`（仅取第一个参数）。
+- 动作：`install` · `start` · `stop` · `restart` · `status` · `uninstall`。
+- `family-product.json` 的 `platforms.<系统>.serviceScript` 必须在产物中存在；`validate_manifest.py --dist` 会校验当前系统对应脚本。
+
+设计说明：[`../docs/superpowers/specs/2026-12-02-mxonepeer-packaging-design.md`](../docs/superpowers/specs/2026-12-02-mxonepeer-packaging-design.md)
+
+---
+
 ## 脚本一览
 
 | 脚本 | 平台 | 用途 |
@@ -62,9 +76,11 @@ service.bat restart
 ```
 
 ```bash
-./service.sh install
-./service.sh restart --force
+sh service.sh install
+sh service.sh restart
 ```
+
+门户与 MXOnePeer 只传动作名；需要强制重启时由 `service.sh` 内部处理，调用方不要加 `--force`。
 
 ---
 
@@ -127,5 +143,6 @@ service.bat install
 
 - 项目说明：[`../README.md`](../README.md)
 - 需求与 API：[`../REQ.txt`](../REQ.txt)
+- MXOnePeer 对齐设计：[`../docs/superpowers/specs/2026-12-02-mxonepeer-packaging-design.md`](../docs/superpowers/specs/2026-12-02-mxonepeer-packaging-design.md)
 - 打包规范：[`../../docs/FAMILY_PACKAGING.md`](../../docs/FAMILY_PACKAGING.md)
 - 解压部署：[`../deploy/INSTALL.txt`](../deploy/INSTALL.txt)

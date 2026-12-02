@@ -8,11 +8,20 @@ import sys
 import zipfile
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from server.deploy.zip_safety import is_safe_zip_member  # noqa: E402
+
 SKIP_PARTS = {"__pycache__", ".pytest_cache"}
+SKIP_NAMES = {".DS_Store"}
 SKIP_SUFFIXES = {".pyc", ".pyo"}
 
 
 def should_skip(path: Path) -> bool:
+    if path.name in SKIP_NAMES:
+        return True
     if any(part in SKIP_PARTS for part in path.parts):
         return True
     return path.suffix.lower() in SKIP_SUFFIXES
@@ -33,6 +42,9 @@ def pack_dist(dist_dir: Path, zip_path: Path) -> int:
             if not file_path.is_file() or should_skip(file_path):
                 continue
             arcname = file_path.relative_to(dist_dir).as_posix()
+            if not is_safe_zip_member(arcname):
+                print(f"ERROR: refusing unsafe zip member path: {arcname}", file=sys.stderr)
+                return 1
             archive.write(file_path, arcname)
             count += 1
 

@@ -31,10 +31,7 @@ ZIP_FILE="${OUT_DIR}/${ZIP_NAME}"
 mkdir -p "${OUT_DIR}"
 rm -f "${ZIP_FILE}"
 
-(
-  cd "${DIST}"
-  zip -r "${ZIP_FILE}" . >/dev/null
-)
+"${PYTHON}" "${SCRIPT_DIR}/make_zip.py" "${DIST}" "${ZIP_FILE}"
 
 "${PYTHON}" "${SCRIPT_DIR}/write_package_info.py" \
   --manifest "${WEB_ROOT}/family-product.json" \

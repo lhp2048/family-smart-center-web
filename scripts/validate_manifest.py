@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import platform
 import sys
 from pathlib import Path
 
@@ -27,6 +28,20 @@ def validate_file(manifest_path: Path, *, check_dist: Path | None = None) -> dic
             raise ManifestError(
                 f"dist 缺少 validateFiles 声明的文件: {', '.join(missing)}"
             )
+        system = platform.system().lower()
+        key = (
+            "darwin"
+            if system == "darwin"
+            else "windows"
+            if system == "windows"
+            else "linux"
+        )
+        cfg = (manifest.get("platforms") or {}).get(key) or {}
+        script = cfg.get("serviceScript") or (
+            "service.bat" if key == "windows" else "service.sh"
+        )
+        if not (check_dist / script).is_file():
+            raise ManifestError(f"dist 缺少当前系统维护脚本: {script}")
     return manifest
 
 

@@ -287,10 +287,19 @@ def _backup_install_dir(target: Path) -> Path | None:
     return backup
 
 
-def _restore_install_dir(target: Path, backup: Path) -> None:
-    if target.exists():
-        shutil.rmtree(target, ignore_errors=True)
-    shutil.move(str(backup), str(target))
+def _restore_install_dir(
+    target: Path, backup: Path, logs: list[str] | None = None
+) -> None:
+    failed_aside: Path | None = None
+    try:
+        if target.exists():
+            failed_aside = target.parent / f".{target.name}.failed-{new_staging_id()[:8]}"
+            shutil.move(str(target), str(failed_aside))
+        shutil.move(str(backup), str(target))
+    except Exception as exc:
+        raise DeployError(f"恢复原目录失败: {exc}", logs or []) from exc
+    if failed_aside is not None and failed_aside.exists():
+        shutil.rmtree(failed_aside, ignore_errors=True)
 
 
 def _remove_backup(backup: Path | None) -> None:
@@ -677,6 +686,16 @@ def apply_package(
             platform_cfg = (manifest.get("platforms") or {}).get(
                 "darwin" if system == "darwin" else "windows" if system == "windows" else system
             )
+            fallback = "service.bat" if system == "windows" else "service.sh"
+            script_name = (
+                _resolve_platform_script(platform_cfg, "install", fallback)
+                if platform_cfg
+                else fallback
+            )
+            if not (target / script_name).is_file():
+                raise DeployError(
+                    f"解压后缺少当前系统维护脚本: {script_name}", logs
+                )
             restarted = False
             plan = post_extract_service_plan(
                 system, self_upgrade=self_upgrade, action=final_action
@@ -687,7 +706,6 @@ def apply_package(
                         target, platform_cfg, service_port, logs, job_writer
                     )
             elif plan in ("install", "install_then_restart") and platform_cfg:
-                fallback = "service.bat" if system == "windows" else "service.sh"
                 install_name = _resolve_platform_script(platform_cfg, "install", fallback)
                 install_script = target / install_name
                 if install_script.is_file():
@@ -717,7 +735,7 @@ def apply_package(
             )
         except Exception:
             if backup is not None and backup.exists():
-                _restore_install_dir(target, backup)
+                _restore_install_dir(target, backup, logs)
                 _log(logs, "更新失败，已恢复原目录", job_writer)
             raise
         _remove_backup(backup)

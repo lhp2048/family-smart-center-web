@@ -277,6 +277,27 @@ def analyze_package(
             shutil.rmtree(temp_dir, ignore_errors=True)
 
 
+def _backup_install_dir(target: Path) -> Path | None:
+    if not target.exists():
+        return None
+    backup = target.parent / f".{target.name}.bak-{new_staging_id()[:8]}"
+    if backup.exists():
+        shutil.rmtree(backup)
+    shutil.copytree(target, backup, symlinks=False)
+    return backup
+
+
+def _restore_install_dir(target: Path, backup: Path) -> None:
+    if target.exists():
+        shutil.rmtree(target, ignore_errors=True)
+    shutil.move(str(backup), str(target))
+
+
+def _remove_backup(backup: Path | None) -> None:
+    if backup is not None and backup.exists():
+        shutil.rmtree(backup, ignore_errors=True)
+
+
 def _extract_zip(
     zip_path: Path,
     dest: Path,
@@ -616,6 +637,11 @@ def apply_package(
         final_action = action or suggestion["action"]
         if final_action not in ("install", "upgrade"):
             raise DeployError("action 必须是 install 或 upgrade", logs)
+        if action and action != suggestion["action"]:
+            raise DeployError(
+                f"action 与记录建议不一致：需要 {suggestion['action']}，收到 {action}",
+                logs,
+            )
 
         service_port = port or manifest.get("port") or 0
         if service_port:
@@ -632,58 +658,69 @@ def apply_package(
 
         _log(logs, suggestion["message"], job_writer)
         _log(logs, f"执行: {final_action}", job_writer)
-        _extract_zip(zip_path, target, logs, job_writer)
-        _normalize_root(target, manifest["validateFiles"], logs, job_writer)
-        _fix_shell_scripts(target, logs, job_writer)
-        if self_upgrade and sync_extracted_static_into_public(target):
-            _log(
-                logs,
-                "门户自升级: 已把新页面同步到 public/，避免仍显示旧卡片",
-                job_writer,
-            )
 
-        system = platform.system().lower()
-        platform_cfg = (manifest.get("platforms") or {}).get(
-            "darwin" if system == "darwin" else "windows" if system == "windows" else system
-        )
-        restarted = False
-        plan = post_extract_service_plan(
-            system, self_upgrade=self_upgrade, action=final_action
-        )
-        if plan == "schedule":
-            if platform_cfg:
-                restarted = _schedule_self_upgrade_restart(
-                    target, platform_cfg, service_port, logs, job_writer
+        backup: Path | None = None
+        try:
+            if final_action == "upgrade":
+                backup = _backup_install_dir(target)
+            _extract_zip(zip_path, target, logs, job_writer)
+            _normalize_root(target, manifest["validateFiles"], logs, job_writer)
+            _fix_shell_scripts(target, logs, job_writer)
+            if self_upgrade and sync_extracted_static_into_public(target):
+                _log(
+                    logs,
+                    "门户自升级: 已把新页面同步到 public/，避免仍显示旧卡片",
+                    job_writer,
                 )
-        elif plan in ("install", "install_then_restart") and platform_cfg:
-            fallback = "service.bat" if system == "windows" else "service.sh"
-            install_name = _resolve_platform_script(platform_cfg, "install", fallback)
-            install_script = target / install_name
-            if install_script.is_file():
-                install_args = _install_args(platform_cfg, service_port)
-                _run_script(install_script, install_args, target, logs, job_writer)
-                if plan == "install_then_restart":
-                    restart_name = _resolve_platform_script(
-                        platform_cfg, "restart", install_name
-                    )
-                    restart_script = target / restart_name
-                    restart_args = _restart_args(platform_cfg, service_port)
-                    if restart_script.is_file():
-                        _run_script(
-                            restart_script, restart_args, target, logs, job_writer
-                        )
-                        restarted = True
-        else:
-            _log(logs, f"当前平台 {system}: 已完成解压。", job_writer)
 
-        saved = upsert_record(
-            root,
-            manifest,
-            install_dir=str(target),
-            port=service_port,
-            zip_name=zip_name,
-            action=final_action,
-        )
+            system = platform.system().lower()
+            platform_cfg = (manifest.get("platforms") or {}).get(
+                "darwin" if system == "darwin" else "windows" if system == "windows" else system
+            )
+            restarted = False
+            plan = post_extract_service_plan(
+                system, self_upgrade=self_upgrade, action=final_action
+            )
+            if plan == "schedule":
+                if platform_cfg:
+                    restarted = _schedule_self_upgrade_restart(
+                        target, platform_cfg, service_port, logs, job_writer
+                    )
+            elif plan in ("install", "install_then_restart") and platform_cfg:
+                fallback = "service.bat" if system == "windows" else "service.sh"
+                install_name = _resolve_platform_script(platform_cfg, "install", fallback)
+                install_script = target / install_name
+                if install_script.is_file():
+                    install_args = _install_args(platform_cfg, service_port)
+                    _run_script(install_script, install_args, target, logs, job_writer)
+                    if plan == "install_then_restart":
+                        restart_name = _resolve_platform_script(
+                            platform_cfg, "restart", install_name
+                        )
+                        restart_script = target / restart_name
+                        restart_args = _restart_args(platform_cfg, service_port)
+                        if restart_script.is_file():
+                            _run_script(
+                                restart_script, restart_args, target, logs, job_writer
+                            )
+                            restarted = True
+            else:
+                _log(logs, f"当前平台 {system}: 已完成解压。", job_writer)
+
+            saved = upsert_record(
+                root,
+                manifest,
+                install_dir=str(target),
+                port=service_port,
+                zip_name=zip_name,
+                action=final_action,
+            )
+        except Exception:
+            if backup is not None and backup.exists():
+                _restore_install_dir(target, backup)
+                _log(logs, "更新失败，已恢复原目录", job_writer)
+            raise
+        _remove_backup(backup)
 
         return {
             "ok": True,

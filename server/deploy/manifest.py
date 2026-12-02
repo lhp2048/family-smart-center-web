@@ -76,6 +76,9 @@ def normalize_manifest(data: dict[str, Any]) -> dict[str, Any]:
 
 def find_manifest_in_zip(zip_path: Path) -> tuple[dict[str, Any], str]:
     with zipfile.ZipFile(zip_path) as archive:
+        from server.deploy.zip_safety import validate_zip_members
+
+        validate_zip_members(archive)
         names = archive.namelist()
         candidates: list[tuple[int, str]] = []
         for name in names:

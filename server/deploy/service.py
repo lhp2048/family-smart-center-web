@@ -30,8 +30,8 @@ from server.deploy.manifest import (
     find_manifest_in_zip,
     load_staging,
     new_staging_id,
+    resolve_action,
     save_staging,
-    suggest_action,
 )
 from server.deploy.paths import ensure_allowed_path
 from server.deploy.records import find_record, upsert_record
@@ -232,7 +232,7 @@ def analyze_package(
         dir_hint = _self_upgrade_dir_hint(root, target) if manifest.get("selfUpgrade") else None
         if dir_hint:
             _log(logs, f"⚠ {dir_hint['warning']}")
-        suggestion = suggest_action(manifest, record, target)
+        suggestion = resolve_action(record)
         staging_id = new_staging_id()
         save_staging(
             root,
@@ -403,7 +403,7 @@ def _run_script(
     if script.suffix.lower() == ".bat":
         cmd = ["cmd", "/c", str(script), *args]
     else:
-        cmd = ["bash", str(script), *args]
+        cmd = ["sh", str(script), *args]
     _log(logs, "执行: " + " ".join(cmd), job_writer)
     proc = subprocess.Popen(
         cmd,
@@ -427,21 +427,20 @@ def _service_mode(platform_cfg: dict[str, Any]) -> bool:
     return bool(platform_cfg.get("serviceScript"))
 
 
+def post_extract_service_plan(system: str, *, self_upgrade: bool, action: str) -> str:
+    if self_upgrade:
+        return "schedule"
+    if action == "upgrade":
+        return "install_then_restart"
+    return "install"
+
+
 def _install_args(platform_cfg: dict[str, Any], service_port: int | None) -> list[str]:
-    args = ["install"] if _service_mode(platform_cfg) else []
-    if service_port:
-        args.extend(["--port", str(service_port)])
-    return args
+    return ["install"] if _service_mode(platform_cfg) else []
 
 
 def _restart_args(platform_cfg: dict[str, Any], service_port: int | None) -> list[str]:
-    if _service_mode(platform_cfg):
-        args = ["restart", "--force"]
-    else:
-        args = ["--force"]
-    if service_port:
-        args.extend(["--port", str(service_port)])
-    return args
+    return ["restart"] if _service_mode(platform_cfg) else []
 
 
 def _resolve_platform_script(
@@ -454,10 +453,6 @@ def _resolve_platform_script(
     if named:
         return str(named)
     return fallback
-
-
-def _auto_install_platforms(system: str) -> bool:
-    return system in ("darwin", "linux")
 
 
 SELF_UPGRADE_DELAY_SEC = 3
@@ -497,12 +492,12 @@ def build_unix_self_upgrade_script(
     install_cmd = " ".join([_quote_posix(str(script)), *map(_quote_posix, install_args)])
     restart_cmd = " ".join([_quote_posix(str(script)), *map(_quote_posix, restart_args)])
     return (
-        "#!/usr/bin/env bash\n"
-        "set -uo pipefail\n"
+        "#!/bin/sh\n"
+        "set -eu\n"
         f"sleep {int(delay_sec)}\n"
         f"cd {_quote_posix(str(target))}\n"
-        f"bash {install_cmd} || echo 'install failed, continue restart'\n"
-        f"bash {restart_cmd}\n"
+        f"sh {install_cmd} || echo 'install failed, continue restart'\n"
+        f"sh {restart_cmd}\n"
         f"rm -f {_quote_posix(str(runner))}\n"
     )
 
@@ -542,7 +537,7 @@ def _schedule_self_upgrade_restart(
         script_name = _resolve_platform_script(platform_cfg, "install", "service.sh")
         script = target / script_name
         if not script.is_file():
-            _log(logs, f"自升级: 未找到 {script_name}，请手动 ./service.sh restart --force", job_writer)
+            _log(logs, f"自升级: 未找到 {script_name}，请手动 ./service.sh restart", job_writer)
             return False
         runner = target / "data" / ".portal_self_upgrade_restart.sh"
         runner.parent.mkdir(parents=True, exist_ok=True)
@@ -558,7 +553,7 @@ def _schedule_self_upgrade_restart(
             encoding="utf-8",
         )
         runner.chmod(runner.stat().st_mode | 0o111)
-        _spawn_detached(["bash", str(runner)], cwd=target)
+        _spawn_detached(["sh", str(runner)], cwd=target)
     else:
         _log(logs, f"自升级: 平台 {system} 不支持自动重启，请手动重启服务", job_writer)
         return False
@@ -617,7 +612,7 @@ def apply_package(
                 )
                 target = portal_root
 
-        suggestion = suggest_action(manifest, record, target)
+        suggestion = resolve_action(record)
         final_action = action or suggestion["action"]
         if final_action not in ("install", "upgrade"):
             raise DeployError("action 必须是 install 或 upgrade", logs)
@@ -652,30 +647,32 @@ def apply_package(
             "darwin" if system == "darwin" else "windows" if system == "windows" else system
         )
         restarted = False
-        if self_upgrade and platform_cfg:
-            restarted = _schedule_self_upgrade_restart(
-                target, platform_cfg, service_port, logs, job_writer
-            )
-        elif platform_cfg and _auto_install_platforms(system):
-            install_name = _resolve_platform_script(platform_cfg, "install", "service.sh")
+        plan = post_extract_service_plan(
+            system, self_upgrade=self_upgrade, action=final_action
+        )
+        if plan == "schedule":
+            if platform_cfg:
+                restarted = _schedule_self_upgrade_restart(
+                    target, platform_cfg, service_port, logs, job_writer
+                )
+        elif plan in ("install", "install_then_restart") and platform_cfg:
+            fallback = "service.bat" if system == "windows" else "service.sh"
+            install_name = _resolve_platform_script(platform_cfg, "install", fallback)
             install_script = target / install_name
             if install_script.is_file():
                 install_args = _install_args(platform_cfg, service_port)
                 _run_script(install_script, install_args, target, logs, job_writer)
-                restart_name = _resolve_platform_script(platform_cfg, "restart", install_name)
-                restart_script = target / restart_name
-                restart_args = _restart_args(platform_cfg, service_port)
-                if restart_script.is_file():
-                    _run_script(restart_script, restart_args, target, logs, job_writer)
-                restarted = True
-        elif platform_cfg and system == "windows":
-            service_name = _resolve_platform_script(platform_cfg, "install", "service.bat")
-            _log(
-                logs,
-                f"Windows: 解压完成。安装并自启: {target}\\{service_name} install",
-                job_writer,
-            )
-            _log(logs, f"Windows: 重启: {target}\\{service_name} restart", job_writer)
+                if plan == "install_then_restart":
+                    restart_name = _resolve_platform_script(
+                        platform_cfg, "restart", install_name
+                    )
+                    restart_script = target / restart_name
+                    restart_args = _restart_args(platform_cfg, service_port)
+                    if restart_script.is_file():
+                        _run_script(
+                            restart_script, restart_args, target, logs, job_writer
+                        )
+                    restarted = True
         else:
             _log(logs, f"当前平台 {system}: 已完成解压。", job_writer)
 
@@ -691,7 +688,11 @@ def apply_package(
         return {
             "ok": True,
             "action": final_action,
-            "actionLabel": "升级" if final_action == "upgrade" else "安装",
+            "actionLabel": (
+                suggestion["actionLabel"]
+                if final_action == suggestion["action"]
+                else ("更新" if final_action == "upgrade" else "安装")
+            ),
             "manifest": manifest,
             "record": saved,
             "installDir": str(target),
@@ -780,7 +781,7 @@ def summarize_deploy_job(root: Path, meta: dict[str, Any]) -> dict[str, Any]:
         "status": meta.get("status", ""),
         "createdAt": meta.get("createdAt", ""),
         "action": action,
-        "actionLabel": "升级" if action == "upgrade" else ("安装" if action == "install" else ""),
+        "actionLabel": "更新" if action == "upgrade" else ("安装" if action == "install" else ""),
         "installDir": str(request.get("install_dir") or ""),
     }
     manifest: dict[str, Any] | None = None

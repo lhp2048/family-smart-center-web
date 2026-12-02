@@ -9,14 +9,19 @@ def test_unix_self_upgrade_script_restarts_even_if_install_fails() -> None:
     body = build_unix_self_upgrade_script(
         target=Path("/tmp/portal"),
         script=script,
-        install_args=["install", "--port", "18024"],
-        restart_args=["restart", "--force", "--port", "18024"],
+        install_args=["install"],
+        restart_args=["restart"],
         delay_sec=3,
         runner=runner,
     )
-    assert "set -e" not in body
+    assert "#!/bin/sh" in body
+    assert "bash " not in body
+    assert "sh '/tmp/portal/service.sh' 'install'" in body
+    assert "sh '/tmp/portal/service.sh' 'restart'" in body
+    assert "--force" not in body
+    assert "--port" not in body
     assert "restart" in body
-    assert "|| true" in body or "|| " in body
+    assert "|| " in body
     install_idx = body.find("install")
     restart_idx = body.find("restart")
     assert 0 <= install_idx < restart_idx

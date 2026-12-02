@@ -12,7 +12,6 @@ from server.deploy.service import (
     _restart_args,
     _resolve_platform_script,
     _run_script,
-    _service_mode,
     _spawn_detached,
 )
 from server.deploy.fs_probe import is_dir_fast, is_file_fast
@@ -58,10 +57,7 @@ def _restart_script(target: Path, platform_cfg: dict[str, Any]) -> Path | None:
 
 
 def _stop_args(platform_cfg: dict[str, Any], service_port: int | None) -> list[str]:
-    args = ["stop"] if _service_mode(platform_cfg) else ["stop"]
-    if service_port:
-        args.extend(["--port", str(service_port)])
-    return args
+    return ["stop"]
 
 
 def _can_manage_service(install_dir: Path, manifest: dict[str, Any] | None) -> bool:

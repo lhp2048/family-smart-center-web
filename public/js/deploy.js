@@ -115,6 +115,33 @@ function setJobStatus(text, tone = '') {
   if (tone) jobStatusEl.classList.add(tone);
 }
 
+const RESTORE_DIR_MARKER = '已恢复原目录';
+
+function actionLabelFrom(data) {
+  if (data?.actionLabel) return data.actionLabel;
+  if (data?.action === 'upgrade') return '更新';
+  if (data?.action === 'install') return '安装';
+  return '';
+}
+
+function textMentionsRestore(...parts) {
+  return parts.some((part) => {
+    if (typeof part === 'string') return part.includes(RESTORE_DIR_MARKER);
+    if (Array.isArray(part)) return part.some((line) => String(line || '').includes(RESTORE_DIR_MARKER));
+    return false;
+  });
+}
+
+function failureMentionsRestore(body) {
+  return textMentionsRestore(
+    body?.error,
+    body?.result?.error,
+    body?.logLines,
+    body?.result?.logs,
+    deployLog?.textContent,
+  );
+}
+
 function formatJobSummary(summary) {
   if (!summary) return '安装任务进行中…';
   const parts = [];
@@ -229,18 +256,29 @@ async function pollJobOnce(jobId, { resetLog = false } = {}) {
 
   if (body.status === 'done') {
     const result = body.result || {};
-    setJobStatus('安装完成', 'is-done');
+    const doneLabel = actionLabelFrom(result) || '操作';
+    setJobStatus(`${doneLabel}完成`, 'is-done');
     const doneMsg = result.selfUpgrade
-      ? `${result.actionLabel || '操作'}完成，约 3 秒后自动重启…`
-      : `${result.actionLabel || '操作'}完成`;
+      ? `${doneLabel}完成，约 3 秒后自动重启…`
+      : `${doneLabel}完成`;
     showToast(doneMsg, 'ok');
     clearPreview();
     await loadInstalled();
     return true;
   }
 
-  setJobStatus('安装失败', 'is-failed');
-  showToast(body.error || body.result?.error || '操作失败', 'err');
+  const baseError = body.error || body.result?.error || '操作失败';
+  const restored = failureMentionsRestore(body);
+  if (restored) {
+    setJobStatus(`更新失败，${RESTORE_DIR_MARKER}`, 'is-failed');
+    const toastMsg = baseError.includes(RESTORE_DIR_MARKER)
+      ? baseError
+      : `${baseError}（${RESTORE_DIR_MARKER}）`;
+    showToast(toastMsg, 'err');
+  } else {
+    setJobStatus('安装失败', 'is-failed');
+    showToast(baseError, 'err');
+  }
   return true;
 }
 
@@ -631,9 +669,10 @@ function buildPreviewHtml(data) {
           : ''
       }`
     : '';
+  const actionLabel = actionLabelFrom(data) || '安装';
   return `
     <p class="action-banner ${data.action === 'upgrade' ? 'upgrade' : 'install'}">
-      建议操作：<strong>${esc(data.actionLabel)}</strong>
+      建议操作：<strong>${esc(actionLabel)}</strong>
     </p>
     <p>${esc(data.message)}</p>
     <dl class="meta-grid">
@@ -725,7 +764,8 @@ analyzeBtn?.addEventListener('click', async () => {
     previewPanel.classList.remove('hidden');
     const product = body.manifest?.title || body.manifest?.id || '产品';
     const version = body.manifest?.version ? ` v${body.manifest.version}` : '';
-    showToast(`已解析：${product}${version} · ${body.actionLabel}`, 'ok');
+    const label = actionLabelFrom(body) || '安装';
+    showToast(`已解析：${product}${version} · ${label}`, 'ok');
   } catch (err) {
     appendLogLines(String(err.message || err), { replace: true });
     showToast('解析失败', 'err');
@@ -773,7 +813,7 @@ confirmBtn?.addEventListener('click', async () => {
           productTitle: previewState.manifest.title,
           version: previewState.manifest.version,
           action: previewState.action,
-          actionLabel: previewState.actionLabel,
+          actionLabel: actionLabelFrom(previewState),
           installDir: installDirOverride?.value.trim() || previewState.installDir,
         }
       : null;

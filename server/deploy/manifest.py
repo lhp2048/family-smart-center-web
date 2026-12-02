@@ -101,40 +101,28 @@ def find_manifest_in_zip(zip_path: Path) -> tuple[dict[str, Any], str]:
         return normalize_manifest(_read_json(raw)), prefix
 
 
+def resolve_action(record: dict[str, Any] | None) -> dict[str, Any]:
+    if record:
+        return {
+            "action": "upgrade",
+            "actionLabel": "更新",
+            "message": "已有安装记录，将执行更新（覆盖后 install，再 restart）。",
+        }
+    return {
+        "action": "install",
+        "actionLabel": "安装",
+        "message": "无安装记录，将执行首次安装。",
+    }
+
+
 def suggest_action(
     manifest: dict[str, Any],
     record: dict[str, Any] | None,
     install_dir: Path,
 ) -> dict[str, Any]:
-    validate_files = manifest["validateFiles"]
-    dir_exists = install_dir.is_dir()
-    files_ok = dir_exists and all((install_dir / name).is_file() for name in validate_files)
+    # Compatibility shim — ignore install_dir / file heuristics
+    return resolve_action(record)
 
-    if record and files_ok:
-        action = "upgrade"
-        old_ver = record.get("version") or "未知"
-        new_ver = manifest.get("version") or "未知"
-        message = (
-            f"已安装「{record.get('title') or manifest['title']}」于 {install_dir}。"
-            f" 将执行升级（{old_ver} → {new_ver}）。"
-        )
-    elif record and not files_ok:
-        action = "install"
-        message = (
-            f"存在安装记录，但目录 {install_dir} 不完整，将按全新安装解压覆盖。"
-        )
-    elif files_ok:
-        action = "upgrade"
-        message = f"检测到目录 {install_dir} 已有该产品文件，将执行升级覆盖。"
-    else:
-        action = "install"
-        message = f"未检测到已安装文件，将安装到 {install_dir}。"
-
-    return {
-        "action": action,
-        "actionLabel": "升级" if action == "upgrade" else "安装",
-        "message": message,
-    }
 
 
 def new_staging_id() -> str:

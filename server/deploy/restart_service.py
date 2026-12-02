@@ -9,6 +9,7 @@ from server.deploy.manifest import MANIFEST_FILENAME, ManifestError, normalize_m
 from server.deploy.records import load_store
 from server.deploy.service import (
     DeployError,
+    _quote_posix,
     _restart_args,
     _resolve_platform_script,
     _run_script,
@@ -82,6 +83,28 @@ def _is_portal_self(root: Path, product_id: str, install_dir: Path) -> bool:
         return str(install_dir.expanduser()) == str(root)
 
 
+def build_unix_portal_service_script(
+    *,
+    target: Path,
+    script: Path,
+    action_args: list[str],
+    delay_sec: int,
+    runner: Path,
+) -> str:
+    """Background Mac/Linux portal restart/stop via sh (not bash)."""
+    action_cmd = " ".join(
+        [_quote_posix(str(script)), *map(_quote_posix, action_args)]
+    )
+    return (
+        "#!/bin/sh\n"
+        "set -eu\n"
+        f"sleep {int(delay_sec)}\n"
+        f"cd {_quote_posix(str(target))}\n"
+        f"sh {action_cmd}\n"
+        f"rm -f {_quote_posix(str(runner))}\n"
+    )
+
+
 def _schedule_portal_service_action(
     target: Path,
     platform_cfg: dict[str, Any],
@@ -118,18 +141,18 @@ def _schedule_portal_service_action(
             raise RestartError(f"未找到 {script_name}", logs)
         runner = target / "data" / f".portal_{runner_prefix}.sh"
         runner.parent.mkdir(parents=True, exist_ok=True)
-        action_cmd = " ".join([f'"{script}"', *action_args])
         runner.write_text(
-            "#!/usr/bin/env bash\n"
-            "set -euo pipefail\n"
-            f"sleep {RESTART_DELAY_SEC}\n"
-            f'cd "{target}"\n'
-            f"bash {action_cmd}\n"
-            'rm -f "$0"\n',
+            build_unix_portal_service_script(
+                target=target,
+                script=script,
+                action_args=action_args,
+                delay_sec=RESTART_DELAY_SEC,
+                runner=runner,
+            ),
             encoding="utf-8",
         )
         runner.chmod(0o755)
-        _spawn_detached(["bash", str(runner)], cwd=target)
+        _spawn_detached(["sh", str(runner)], cwd=target)
     else:
         raise RestartError(f"当前平台不支持远程操作: {system}", logs)
 

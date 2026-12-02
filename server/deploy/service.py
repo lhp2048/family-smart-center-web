@@ -672,7 +672,7 @@ def apply_package(
                         _run_script(
                             restart_script, restart_args, target, logs, job_writer
                         )
-                    restarted = True
+                        restarted = True
         else:
             _log(logs, f"当前平台 {system}: 已完成解压。", job_writer)
 

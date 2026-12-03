@@ -22,15 +22,15 @@
 
 |-----------|------|
 
-| `/` | 按全局配置跳转宣传页或管理入口 |
+| `/` · `/#overview` | **主控台**（服务总览；`defaultHome=marketing` 时无 hash 则跳宣传页） |
 
 | `/marketing.html` | 产品宣传 |
 
-| `/portal.html` | 管理入口 |
+| `/#deploy` · `/deploy.html` | 安装升级（并入主控台；旧 URL 重定向） |
 
-| `/deploy.html` | **选择 zip 安装/升级**（上传或服务器本地路径） |
+| `/#settings` · `/settings.html` | 门户设置（并入主控台；旧 URL 重定向） |
 
-| `/settings.html` | 门户设置（仅默认首页） |
+| `/portal.html` | 重定向到 `/#overview` |
 
 | `GET /api/v1/portal/products` | 管理入口（内置三产品 + 其他已安装） |
 
@@ -120,11 +120,11 @@ scripts\build_and_pack.bat
 
 
 
-1. 各服务 zip **根目录**须含 **`family-product.json`**
+1. 各服务 zip **根目录**须含 **`product.json`**
 
 2. 打开 **安装升级** → 上传 zip 或填服务器本地路径 → **解析安装包**
 
-3. 门户对比 `data/install-records.json`，提示 **安装** 或 **升级**
+3. 门户对比 `~/.mxonepeer/services/<id>.json`（可用 `MXONEPEER_SERVICES_DIR` 覆盖），提示 **安装** 或 **升级**
 
 4. 确认后解压并写入安装记录；**管理入口**与**设置页**按安装状态展示
 
@@ -171,10 +171,10 @@ chmod +x scripts/build_and_pack.sh
 
 - 门户设置：`site-config.json` 仅含 `defaultHome`（模板 `site-config.example.json`）
 
-- 安装包清单：各 zip 内 `family-product.json`（模板 `family-product.template.json`）
+- 安装包清单：各 zip 内 `product.json`（模板 `product.template.json`）
 
 - 打包规范：[`docs/FAMILY_PACKAGING.md`](../docs/FAMILY_PACKAGING.md)
 
-- 安装记录：`data/install-records.json`（运行时）
+- 安装记录：`~/.mxonepeer/services/<productId>.json`（运行时；`MXONEPEER_SERVICES_DIR` 可覆盖）
 
 

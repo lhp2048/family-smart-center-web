@@ -26,9 +26,9 @@ scripts\dev.bat
 | 编译打包 `build_and_pack.*` | `build.bat` + `pack.*` | Win / Linux |
 | 安装 `install.bat/sh` | `deploy/install.*` → zip 根目录 | 内部调用 `service.* install` |
 | 维护 `service.bat/sh` | `deploy/service.*` → zip 根目录 | **单脚本 + 参数**：install/start/stop/restart/status/uninstall |
-| WorkBuddy skill | — | 门户无 skill，省略 |
-| 通用 skill | — | 门户无 skill，省略 |
-| manifest | `family-product.json` | 见 `docs/FAMILY_PACKAGING.md` |
+| WorkBuddy skill | `install-workbuddy-skill.sh` / `.bat` | 装到 `~/.workbuddy/skills/family-smart-center` |
+| 通用 skill | `install-skill.sh` / `.bat` | 装到 `~/.cursor/skills/family-smart-center` |
+| manifest | `product.json` | 见 `docs/FAMILY_PACKAGING.md` |
 
 ---
 
@@ -40,7 +40,7 @@ scripts\dev.bat
 - Unix 调用：`sh service.sh <action>`（不用 `bash`）；门户/MXOnePeer **不传** `--port` / `--force`。
 - Windows：`service.bat <action>`（仅取第一个参数）。
 - 动作：`install` · `start` · `stop` · `restart` · `status` · `uninstall`。
-- `family-product.json` 的 `platforms.<系统>.serviceScript` 必须在产物中存在；`validate_manifest.py --dist` 会校验当前系统对应脚本。
+- `product.json` 的 `platforms.<系统>.serviceScript` 必须在产物中存在；`validate_manifest.py --dist` 会校验当前系统对应脚本。
 
 设计说明：[`../docs/superpowers/specs/2026-12-02-mxonepeer-packaging-design.md`](../docs/superpowers/specs/2026-12-02-mxonepeer-packaging-design.md)
 
@@ -57,7 +57,7 @@ scripts\dev.bat
 | `pack.bat` / `pack.sh` | Win / Mac·Linux | **先 build 再打 zip**（避免把过期 dist 打进包），写 `dist_out/package-index.json` |
 | `build_and_pack.bat` / `.sh` | Win / Linux·Mac | 等同 `pack.*` |
 | `stop.bat` | Windows | 开发时强制释放 `:18024` |
-| `validate_manifest.py` | 跨平台 | 校验 `family-product.json`（可选 `--dist`） |
+| `validate_manifest.py` | 跨平台 | 校验 `product.json`（可选 `--dist`） |
 | `write_package_info.py` | 跨平台 | 打包后写入 `dist_out/*.package.json` |
 | `read_manifest_field.py` | 跨平台 | 从 manifest 读字段（供 `pack.bat` 内部使用） |
 

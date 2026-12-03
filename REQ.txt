@@ -12,7 +12,7 @@ family_smart_center_web — Web 门户需求说明
 
   · 产品宣传、管理入口、全局配置
 
-  · 通用 zip 安装/升级：解析包内 family-product.json，本地记录安装目录与版本
+  · 通用 zip 安装/升级：解析包内 product.json，本地记录安装目录与版本
 
 
 
@@ -22,11 +22,11 @@ family_smart_center_web — Web 门户需求说明
 
 
 
-二、安装包规范（family-product.json）
+二、安装包规范（product.json）
 
 --------------------------------------------------------------------------------
 
-  模板: family-product.template.json
+  模板: product.template.json
 
   总览: ../docs/FAMILY_PACKAGING.md
 
@@ -41,7 +41,7 @@ family_smart_center_web — Web 门户需求说明
   skills 段（可选）:
     installScripts.workbuddy / cursor   各平台 install-workbuddy-skill.* / install-skill.*
     items[]                             id, title, description, version, path
-    解析 zip 时展示；安装后写入 install-records.json；管理中心卡片可一键安装
+    解析 zip 时展示；安装后写入 ~/.mxonepeer/services/<id>.json；管理中心卡片可一键安装
 
 
 
@@ -71,7 +71,7 @@ family_smart_center_web — Web 门户需求说明
 
 --------------------------------------------------------------------------------
 
-  data/install-records.json           本机已安装产品、目录、版本
+  ~/.mxonepeer/services/<id>.json     本机已安装产品、目录、版本（MXONEPEER_SERVICES_DIR 可覆盖）
 
   data/staging/{id}.zip               解析后待确认暂存
 
@@ -125,11 +125,11 @@ family_smart_center_web — Web 门户需求说明
 
   解压部署:   install.bat | install.sh（安装入口）
               service.bat | service.sh <action>   install|start|stop|restart|status|uninstall
-  部署说明:   解压包内 INSTALL.txt（manifest 见 family-product.json）
+  部署说明:   解压包内 INSTALL.txt（manifest 见 product.json）
 
   初始化:    scripts/setup_venv.bat | setup_venv.sh
 
-  Skill:      本门户无 Agent Skill；其他产品在 family-product.json 的 skills 段声明，
+  Skill:      本门户无 Agent Skill；其他产品在 product.json 的 skills 段声明，
               安装后由管理中心卡片提供 WorkBuddy / Cursor 一键安装（见 REQ.txt §SKILL）
 
 
@@ -138,6 +138,6 @@ family_smart_center_web — Web 门户需求说明
 
 
 
-  新产品: 复制 family-product.template.json → 按 FAMILY_PACKAGING.md checklist
+  新产品: 复制 product.template.json → 按 FAMILY_PACKAGING.md checklist
 
 

@@ -9,7 +9,7 @@ from typing import Any
 
 import shutil
 
-MANIFEST_FILENAME = "family-product.json"
+MANIFEST_FILENAME = "product.json"
 REQUIRED_FIELDS = ("id", "title")
 
 
@@ -20,14 +20,14 @@ class ManifestError(Exception):
 def _read_json(raw: str) -> dict[str, Any]:
     data = json.loads(raw)
     if not isinstance(data, dict):
-        raise ManifestError("family-product.json 根节点必须是对象")
+        raise ManifestError("product.json 根节点必须是对象")
     return data
 
 
 def normalize_manifest(data: dict[str, Any]) -> dict[str, Any]:
     missing = [field for field in REQUIRED_FIELDS if not data.get(field)]
     if missing:
-        raise ManifestError(f"family-product.json 缺少字段: {', '.join(missing)}")
+        raise ManifestError(f"product.json 缺少字段: {', '.join(missing)}")
 
     version = int(data.get("manifestVersion") or 1)
     if version != 1:
@@ -132,16 +132,22 @@ def new_staging_id() -> str:
     return uuid.uuid4().hex
 
 
+def _portal_data(root: Path) -> Path:
+    from server.runtime_paths import portal_runtime_data
+
+    return portal_runtime_data(root)
+
+
 def staging_zip_path(root: Path, staging_id: str) -> Path:
-    return root / "data" / "staging" / f"{staging_id}.zip"
+    return _portal_data(root) / "staging" / f"{staging_id}.zip"
 
 
 def staging_meta_path(root: Path, staging_id: str) -> Path:
-    return root / "data" / "staging" / f"{staging_id}.json"
+    return _portal_data(root) / "staging" / f"{staging_id}.json"
 
 
 def save_staging(root: Path, staging_id: str, zip_path: Path, meta: dict[str, Any]) -> None:
-    staging_dir = root / "data" / "staging"
+    staging_dir = _portal_data(root) / "staging"
     staging_dir.mkdir(parents=True, exist_ok=True)
     target = staging_zip_path(root, staging_id)
     if zip_path.resolve() != target.resolve():

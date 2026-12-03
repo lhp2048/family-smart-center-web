@@ -3,7 +3,7 @@
   "id": "family_smart_center_web",
   "title": "Web 门户",
   "subtitle": "家庭智能中心统一入口（产品中心、管理中心、服务安装）",
-  "version": "26.830.1745",
+  "version": "26.1203.2108",
   "port": 18024,
   "defaultInstallDir": "~/family_smart_center_web",
   "zipNameHint": "family_smart_center_web.zip",
@@ -12,7 +12,7 @@
   "validateFiles": [
     "index.html",
     "portal_server.py",
-    "family-product.json",
+    "product.json",
     "INSTALL.txt",
     "install.bat",
     "install.sh",
@@ -21,6 +21,30 @@
   ],
   "healthPath": "/",
   "selfUpgrade": true,
+  "skills": {
+    "installScripts": {
+      "workbuddy": {
+        "unix": "scripts/install-workbuddy-skill.sh",
+        "windows": "scripts/install-workbuddy-skill.bat"
+      },
+      "cursor": {
+        "unix": "scripts/install-skill.sh",
+        "windows": "scripts/install-skill.bat",
+        "args": [
+          "--user"
+        ]
+      }
+    },
+    "items": [
+      {
+        "id": "family-smart-center",
+        "title": "隧道设置",
+        "description": "选择或新建本机 Cloudflare 隧道，并把已安装服务公布到公网域名",
+        "version": "1.0.0",
+        "path": "skills/family-smart-center"
+      }
+    ]
+  },
   "build": {
     "windows": "scripts\\build_and_pack.bat",
     "mac": "./scripts/build_and_pack.sh",
@@ -37,5 +61,12 @@
     "windows": {
       "serviceScript": "service.bat"
     }
-  }
+  },
+  "preservePaths": [
+    "data",
+    "downloads",
+    "logs",
+    ".env",
+    "site-config.json"
+  ]
 }

@@ -28,7 +28,7 @@ def sync_extracted_static_into_public(root: Path) -> bool:
 
     A process started from a source tree mounts StaticFiles on public/.
     Portal zip extracts HTML/JS/CSS to the repo root, so the running page
-    would stay old while family-product.json (API version) already updated.
+    would stay old while product.json (API version) already updated.
     """
     root = root.resolve()
     public = root / "public"

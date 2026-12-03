@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>隧道设置 · 家庭智能中心</title>
+  <link rel="stylesheet" href="/css/portal.css" />
+  <link rel="stylesheet" href="/css/console.css" />
+</head>
+<body class="console-app">
+  <header class="site-header">
+    <a class="brand" href="/#overview">
+      <span class="brand-mark" aria-hidden="true">F</span>
+      Family<span>AI</span> · 家庭智能中心
+    </a>
+    <nav class="console-tabs" aria-label="主面板">
+      <a href="/#overview">总览</a>
+      <a href="/#deploy">安装升级</a>
+      <a href="/#settings">设置</a>
+    </nav>
+    <a class="console-extra" href="/marketing.html">产品中心 ↗</a>
+  </header>
+
+  <main class="page">
+    <header class="console-hero">
+      <h1>隧道设置</h1>
+      <p id="tunnelStatus" class="muted">正在读取…</p>
+      <p id="tunnelConfig" class="muted"></p>
+    </header>
+    <section id="tunnelAuthGate" class="panel hidden" aria-hidden="true">
+      <h2 class="tunnel-section-title">需要管理员密码</h2>
+      <p class="muted">查看和修改隧道前，请先在门户设置里保存管理员密码。</p>
+      <a class="btn btn-primary" href="/#settings">前往设置</a>
+    </section>
+    <section id="tunnelBody" class="panel">
+      <h2 class="tunnel-section-title">选择隧道</h2>
+      <div id="tunnelPicker" class="tunnel-picker" aria-live="polite"></div>
+      <form id="tunnelCreate" class="tunnel-create">
+        <input id="tunnelName" name="name" type="text" placeholder="新隧道名称" autocomplete="off" />
+        <button class="btn btn-primary" type="submit">新建</button>
+      </form>
+    </section>
+    <section id="tunnelServices" class="panel">
+      <h2 class="tunnel-section-title">已安装服务</h2>
+      <div id="tunnelList" class="tunnel-list" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Family Smart Center · 局域网家庭服务门户</p>
+  </footer>
+  <script type="module" src="/js/tunnel.js"></script>
+</body>
+</html>

@@ -1,7 +1,6 @@
 dist/
 dist_out/
 site-config.json
-data/install-records.json
 data/staging/
 .env
 .venv/
@@ -9,3 +8,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 *.egg-info/
+
+.superpowers/
+.worktrees/

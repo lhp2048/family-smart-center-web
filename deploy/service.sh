@@ -7,6 +7,18 @@ ROOT=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 SCRIPTS="$ROOT/scripts"
 ACTION=${1:-}
 
+# Global install record helpers (MXOnePeer / Family Smart)
+MXONEPEER_RECORD_READY=0
+if [ -f "$SCRIPTS/lib/mxonepeer_record.sh" ]; then
+  # shellcheck disable=SC1091
+  . "$SCRIPTS/lib/mxonepeer_record.sh"
+  MXONEPEER_RECORD_READY=1
+elif [ -f "$ROOT/lib/mxonepeer_record.sh" ]; then
+  # shellcheck disable=SC1091
+  . "$ROOT/lib/mxonepeer_record.sh"
+  MXONEPEER_RECORD_READY=1
+fi
+
 usage() {
   cat <<'EOF'
 Usage: sh service.sh <action>
@@ -66,6 +78,9 @@ is_listening() {
 case "$ACTION" in
   install)
     run_helper "$SCRIPTS/install_service_${PLATFORM_SUFFIX}.sh"
+    if [ "$MXONEPEER_RECORD_READY" = "1" ]; then
+      mxonepeer_write_record
+    fi
     echo "installed"
     ;;
   start)
@@ -115,6 +130,9 @@ case "$ACTION" in
     ;;
   uninstall)
     run_helper "$SCRIPTS/install_service_${PLATFORM_SUFFIX}.sh" --uninstall
+    if [ "$MXONEPEER_RECORD_READY" = "1" ]; then
+      mxonepeer_remove_record
+    fi
     echo "uninstalled"
     ;;
   -h|--help|help)

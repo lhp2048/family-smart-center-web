@@ -28,7 +28,7 @@ def resolve_client_host(host_header: str | None) -> str:
 
 
 def _portal_version(root: Path) -> str:
-    manifest_path = root / "family-product.json"
+    manifest_path = root / "product.json"
     if not manifest_path.is_file():
         return ""
     try:
@@ -59,7 +59,7 @@ def _endpoints_for_record(
     if install_dir and install_dir.is_dir():
         extras = read_manifest_extras(install_dir)
         package_type = str(extras.get("packageType") or record.get("packageType") or "")
-        manifest_path = install_dir / "family-product.json"
+        manifest_path = install_dir / "product.json"
         if manifest_path.is_file():
             try:
                 raw = json.loads(manifest_path.read_text(encoding="utf-8"))

@@ -20,12 +20,16 @@ cp -R "${WEB_ROOT}/server" "${DIST}/server"
 find "${DIST}/server" -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
 cp "${WEB_ROOT}/portal_server.py" "${DIST}/portal_server.py"
 cp "${WEB_ROOT}/requirements.txt" "${DIST}/requirements.txt"
-cp "${WEB_ROOT}/family-product.json" "${DIST}/family-product.json"
+cp "${WEB_ROOT}/product.json" "${DIST}/product.json"
 cp "${WEB_ROOT}/site-config.example.json" "${DIST}/site-config.example.json"
 cp "${WEB_ROOT}/.env.example" "${DIST}/.env.example"
 cp "${WEB_ROOT}/scripts/ensure_portal_env.py" "${DIST}/scripts/ensure_portal_env.py"
-cp "${WEB_ROOT}/data/install-records.example.json" "${DIST}/data/install-records.example.json"
-
+cp "${WEB_ROOT}/scripts/install-workbuddy-skill.sh" "${DIST}/scripts/install-workbuddy-skill.sh"
+cp "${WEB_ROOT}/scripts/install-skill.sh" "${DIST}/scripts/install-skill.sh"
+cp "${WEB_ROOT}/scripts/install-workbuddy-skill.bat" "${DIST}/scripts/install-workbuddy-skill.bat"
+cp "${WEB_ROOT}/scripts/install-skill.bat" "${DIST}/scripts/install-skill.bat"
+mkdir -p "${DIST}/skills"
+cp -R "${WEB_ROOT}/skills/family-smart-center" "${DIST}/skills/family-smart-center"
 if [[ -f "${WEB_ROOT}/site-config.json" ]]; then
   cp "${WEB_ROOT}/site-config.json" "${DIST}/site-config.json"
 else
@@ -47,7 +51,7 @@ chmod +x "${DIST}/"*.sh 2>/dev/null || true
 
 "${PYTHON}" "${SCRIPT_DIR}/normalize_shell.py" "${WEB_ROOT}/deploy" "${SCRIPT_DIR}" "${DIST}"
 
-"${PYTHON}" "${SCRIPT_DIR}/validate_manifest.py" "${WEB_ROOT}/family-product.json" --dist "${DIST}"
+"${PYTHON}" "${SCRIPT_DIR}/validate_manifest.py" "${WEB_ROOT}/product.json" --dist "${DIST}"
 
 echo ""
 echo "构建完成: ${DIST}"

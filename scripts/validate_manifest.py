@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""校验 family-product.json，打包前调用。"""
+"""校验 product.json，打包前调用。"""
 
 from __future__ import annotations
 
@@ -48,12 +48,12 @@ def validate_file(manifest_path: Path, *, check_dist: Path | None = None) -> dic
 def main() -> int:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Validate family-product.json")
+    parser = argparse.ArgumentParser(description="Validate product.json")
     parser.add_argument(
         "manifest",
         nargs="?",
-        default=str(ROOT / "family-product.json"),
-        help="Path to family-product.json",
+        default=str(ROOT / "product.json"),
+        help="Path to product.json",
     )
     parser.add_argument(
         "--dist",
@@ -70,7 +70,7 @@ def main() -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
 
-    print(f"OK: family-product.json")
+    print(f"OK: product.json")
     print(f"  id:      {manifest['id']}")
     print(f"  title:   {manifest['title']}")
     print(f"  version: {manifest.get('version') or '(未填)'}")

@@ -1364,6 +1364,26 @@ body.deploy-auth-locked .page-deploy {
   position: relative;
 }
 
+.deploy-file-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.deploy-file-row .deploy-file-zone {
+  flex: 1;
+  min-width: 0;
+}
+
+.deploy-analyze-btn {
+  flex-shrink: 0;
+  align-self: center;
+  white-space: nowrap;
+  min-height: 44px;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
 .deploy-file-zone {
   display: flex;
   align-items: center;
@@ -1801,6 +1821,15 @@ code {
     width: 100%;
     text-align: center;
     margin-top: 4px;
+  }
+
+  .deploy-file-row {
+    flex-direction: column;
+  }
+
+  .deploy-analyze-btn {
+    width: 100%;
+    align-self: stretch;
   }
 
   .deploy-submit-bar {

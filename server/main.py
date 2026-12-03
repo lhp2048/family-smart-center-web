@@ -6,7 +6,7 @@ from typing import Any, Optional
 
 import tempfile
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
+from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -32,6 +32,8 @@ from server.deploy.service import (
     get_apply_job_status,
     start_apply_job,
 )
+from server.deploy.host_status import build_host_status, mark_portal_started
+from server.deploy.tunnel_control import TunnelControl, TunnelRequestError, load_tunnel_settings
 from server.portal_config import (
     atomic_write_json,
     ensure_config,
@@ -58,6 +60,7 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=403, detail="invalid admin password")
 
     app = FastAPI(title="Family Smart Center Web Portal", version="0.3.0")
+    mark_portal_started()
 
     app.add_middleware(
         CORSMiddleware,
@@ -284,7 +287,7 @@ def create_app() -> FastAPI:
     @app.get("/api/v1/portal/meta")
     def portal_meta() -> dict[str, Any]:
         portal_version: str | None = None
-        manifest_path = root / "family-product.json"
+        manifest_path = root / "product.json"
         if manifest_path.is_file():
             try:
                 portal_version = json.loads(manifest_path.read_text(encoding="utf-8")).get("version")
@@ -299,6 +302,109 @@ def create_app() -> FastAPI:
                 "portalVersion": portal_version,
             },
         }
+
+    def open_tunnel(config: str | None = None) -> TunnelControl:
+        control = TunnelControl(root, load_tunnel_settings())
+        if config and str(config).strip():
+            return control.for_config(str(config))
+        return control
+
+    def tunnel_call(action):
+        try:
+            return action()
+        except TunnelRequestError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=500, detail=str(exc) or "读取隧道配置失败") from exc
+
+    @app.get("/api/v1/tunnel/services")
+    def tunnel_services(
+        config: str | None = None,
+        _: None = Depends(require_admin),
+    ) -> dict[str, Any]:
+        return tunnel_call(lambda: open_tunnel(config).list_services())
+
+    @app.get("/api/v1/tunnel/status")
+    def tunnel_status(
+        config: str | None = None,
+        _: None = Depends(require_admin),
+    ) -> dict[str, Any]:
+        return tunnel_call(lambda: open_tunnel(config).status())
+
+    @app.post("/api/v1/tunnel/tunnels")
+    def tunnel_create(
+        payload: dict[str, Any],
+        _: None = Depends(require_admin),
+    ) -> dict[str, Any]:
+        return tunnel_call(lambda: open_tunnel().create_tunnel(str(payload.get("name") or "")))
+
+    @app.put("/api/v1/tunnel/services/{product_id}/hostname")
+    def tunnel_set_hostname(
+        product_id: str,
+        payload: dict[str, Any],
+        _: None = Depends(require_admin),
+    ) -> dict[str, Any]:
+        config = str(payload.get("configPath") or "")
+        return tunnel_call(
+            lambda: open_tunnel(config or None).set_hostname(product_id, str(payload.get("hostname") or ""))
+        )
+
+    @app.post("/api/v1/tunnel/services/{product_id}/enable")
+    def tunnel_enable(
+        product_id: str,
+        payload: Optional[dict[str, Any]] = Body(default=None),
+        _: None = Depends(require_admin),
+    ) -> dict[str, Any]:
+        body = payload or {}
+        hostname = body.get("hostname")
+        config = str(body.get("configPath") or "")
+        return tunnel_call(
+            lambda: open_tunnel(config or None).enable(product_id, str(hostname) if hostname else None)
+        )
+
+    @app.post("/api/v1/tunnel/services/{product_id}/disable")
+    def tunnel_disable(
+        product_id: str,
+        payload: Optional[dict[str, Any]] = Body(default=None),
+        _: None = Depends(require_admin),
+    ) -> dict[str, Any]:
+        body = payload or {}
+        config = str(body.get("configPath") or "")
+        return tunnel_call(lambda: open_tunnel(config or None).disable(product_id))
+
+    @app.post("/api/v1/tunnel/connector/reload")
+    def tunnel_reload(
+        payload: Optional[dict[str, Any]] = Body(default=None),
+        _: None = Depends(require_admin),
+    ) -> dict[str, Any]:
+        config = str((payload or {}).get("configPath") or "")
+        return tunnel_call(lambda: open_tunnel(config or None).reload_connector())
+
+    @app.post("/api/v1/tunnel/connector/stop")
+    def tunnel_stop(
+        payload: Optional[dict[str, Any]] = Body(default=None),
+        _: None = Depends(require_admin),
+    ) -> dict[str, Any]:
+        config = str((payload or {}).get("configPath") or "")
+        return tunnel_call(lambda: open_tunnel(config or None).stop_connector())
+
+    @app.post("/api/v1/tunnel/connector/start")
+    def tunnel_start(
+        payload: Optional[dict[str, Any]] = Body(default=None),
+        _: None = Depends(require_admin),
+    ) -> dict[str, Any]:
+        config = str((payload or {}).get("configPath") or "")
+        return tunnel_call(lambda: open_tunnel(config or None).start_connector())
+
+    @app.get("/api/v1/portal/host-status")
+    def portal_host_status() -> dict[str, Any]:
+        try:
+            return {"ok": True, "data": build_host_status()}
+        except Exception as exc:
+            return JSONResponse(
+                status_code=500,
+                content={"ok": False, "error": str(exc)},
+            )
 
     @app.get("/")
     async def index_page() -> FileResponse:

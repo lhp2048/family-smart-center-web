@@ -5,24 +5,228 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>家庭智能中心</title>
   <link rel="stylesheet" href="/css/portal.css" />
+  <link rel="stylesheet" href="/css/console.css" />
 </head>
-<body>
+<body class="console-app" data-shell="console">
   <header class="site-header">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">F</span>
       Family<span>AI</span> · 家庭智能中心
     </div>
-    <nav class="site-nav">
-      <a href="/" data-nav="home">首页</a>
-      <a href="/marketing.html" data-nav="marketing">产品中心</a>
-      <a href="/portal.html" data-nav="portal">管理中心</a>
-      <a href="/deploy.html" data-nav="deploy">安装升级</a>
-      <a href="/settings.html" data-nav="settings">设置</a>
+    <nav class="console-tabs" aria-label="主面板">
+      <button type="button" data-nav-panel="overview">总览</button>
+      <button type="button" data-nav-panel="deploy">安装升级</button>
+      <button type="button" data-nav-panel="settings">设置</button>
     </nav>
+    <a class="console-extra" href="/marketing.html">产品中心 ↗</a>
   </header>
+
   <main class="page">
-    <div id="fallback" class="loading-state">正在加载…</div>
+    <div id="fallback" hidden>正在加载…</div>
+
+    <section id="panel-overview" class="console-panel" data-panel="overview">
+      <header class="console-hero">
+        <h1>家里的服务，一眼看清</h1>
+        <p>点一项打开操作抽屉。安装与设置在上方切换，不必离开主控台。</p>
+      </header>
+      <section class="overview-summary" aria-label="运行概况">
+        <div id="hostStatus" class="host-status">
+          <div class="host-status-loading muted">正在读取本机状态…</div>
+        </div>
+      </section>
+      <div class="overview-layout">
+        <section class="service-list" aria-label="服务列表">
+          <div class="service-list-head">
+            <h2>全部服务</h2>
+            <div class="service-filters">
+              <button type="button" class="active" data-filter="all">全部</button>
+              <button type="button" data-filter="running">运行中</button>
+              <button type="button" data-filter="pending">未安装</button>
+            </div>
+          </div>
+          <div id="serviceList">
+            <div class="loading-state">加载服务列表…</div>
+          </div>
+        </section>
+        <div id="drawerBackdrop" class="drawer-backdrop"></div>
+        <aside id="serviceDrawer" class="service-drawer" aria-label="服务操作">
+          <div id="drawerBody">
+            <p class="drawer-empty">选择左侧一项服务，查看入口与操作。</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="panel-deploy" class="console-panel page-deploy" data-panel="deploy" hidden>
+      <header class="console-hero console-hero-compact">
+        <h1>安装与升级</h1>
+        <p>选择 zip → 解析 → 确认。需含 <code>product.json</code>。</p>
+      </header>
+
+      <section id="activeJobPanel" class="panel active-job-panel hidden" aria-live="polite">
+        <div class="active-job-inner">
+          <div class="active-job-copy">
+            <span class="active-job-eyebrow">进行中</span>
+            <h2 class="active-job-title">安装任务</h2>
+            <p id="activeJobSummary" class="muted">正在恢复任务信息…</p>
+          </div>
+          <div class="active-job-actions">
+            <button type="button" id="scrollToLogBtn" class="btn btn-secondary btn-sm">查看日志</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel deploy-workspace deploy-workspace-slim">
+        <div class="deploy-tab-bar" role="tablist" aria-label="安装与已安装">
+          <button type="button" class="deploy-tab is-active" role="tab" id="tabInstall" aria-selected="true" aria-controls="panelInstall" data-tab="install">
+            <span class="deploy-tab-label">安装</span>
+          </button>
+          <button type="button" class="deploy-tab" role="tab" id="tabInstalled" aria-selected="false" aria-controls="panelInstalled" data-tab="installed">
+            <span class="deploy-tab-label">已安装</span>
+            <span id="installedCount" class="deploy-tab-badge hidden" aria-hidden="true">0</span>
+          </button>
+        </div>
+
+        <div id="panelInstall" class="deploy-tab-panel" role="tabpanel" aria-labelledby="tabInstall">
+          <div class="deploy-section deploy-step">
+            <div class="deploy-step-label"><span>1</span> 选择安装包</div>
+            <div class="deploy-file-picker">
+              <div class="deploy-file-row">
+                <label class="deploy-file-zone" for="zipFile">
+                  <span class="deploy-file-zone-body">
+                    <span class="deploy-file-zone-text">本机 zip</span>
+                    <span id="zipFileName" class="deploy-file-zone-name muted">未选择文件</span>
+                  </span>
+                  <span class="deploy-file-zone-btn">选择文件</span>
+                </label>
+              </div>
+              <input id="zipFile" class="deploy-file-input" type="file" accept=".zip,application/zip" />
+            </div>
+
+            <details class="deploy-more">
+              <summary>使用服务器本地路径</summary>
+              <div class="form-row deploy-inline-row">
+                <label for="localPath">本地 zip 路径</label>
+                <div class="deploy-input-wrap">
+                  <input id="localPath" type="text" placeholder="~/Downloads/your_product.zip" />
+                </div>
+              </div>
+            </details>
+
+            <details class="deploy-more" id="deployAdvanced">
+              <summary>高级选项（安装目录）</summary>
+              <p class="muted deploy-block-desc">解析后自动填入，一般无需改。门户自升级时用当前运行目录。</p>
+              <div class="deploy-input-wrap">
+                <input id="installDirOverride" type="text" placeholder="例如 ~/family_smart_apps" />
+              </div>
+              <div id="portalRuntimeHint" class="deploy-runtime-hint muted">门户运行目录：加载中…</div>
+            </details>
+          </div>
+
+          <div id="previewPanel" class="deploy-section deploy-step hidden">
+            <div class="deploy-step-label"><span>2</span> 确认安装</div>
+            <div id="previewBody" class="deploy-preview-compact"></div>
+            <div class="toolbar deploy-confirm-bar">
+              <button type="button" id="confirmBtn" class="btn btn-primary">确认安装</button>
+              <button type="button" id="cancelPreviewBtn" class="btn btn-secondary">取消</button>
+            </div>
+          </div>
+
+          <div id="deployLogSection" class="deploy-section deploy-step deploy-section-log deploy-log-collapsed">
+            <div class="deploy-step-label deploy-log-head">
+              <span>3</span> 执行日志
+              <p id="jobStatus" class="job-status-label muted"></p>
+            </div>
+            <pre id="deployLog" class="deploy-log">等待操作…</pre>
+          </div>
+        </div>
+
+        <div id="panelInstalled" class="deploy-tab-panel hidden" role="tabpanel" aria-labelledby="tabInstalled" hidden>
+          <div class="deploy-section">
+            <div id="installedSummary" class="installed-summary muted">加载安装记录…</div>
+            <div id="installedList" class="installed-list">
+              <div class="loading-state">加载安装记录…</div>
+            </div>
+            <pre id="installedRestartLog" class="deploy-log service-restart-log hidden">等待操作…</pre>
+          </div>
+        </div>
+      </section>
+
+      <div id="deployAuthGate" class="deploy-auth-gate hidden" aria-hidden="true" role="dialog" aria-labelledby="deployAuthGateTitle">
+        <div class="deploy-auth-gate-card">
+          <h2 id="deployAuthGateTitle">需要管理员密码</h2>
+          <p class="muted">安装升级、重启服务等操作需先保存管理员密码。</p>
+          <a class="btn btn-primary" href="#settings" data-goto-settings>前往设置</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel-settings" class="console-panel" data-panel="settings" hidden>
+      <header class="console-hero">
+        <h1>门户设置</h1>
+        <p>默认首页与管理员密码；写操作需正确密码。</p>
+      </header>
+      <section class="panel">
+        <div class="panel-header deploy-section-header">
+          <div>
+            <h2>默认首页</h2>
+            <p class="muted">访问 <code>/</code> 且无深链时，跳转到产品中心或留在主控台。</p>
+          </div>
+        </div>
+        <form id="settingsForm">
+          <div class="form-row">
+            <label>默认首页</label>
+            <div class="radio-group">
+              <label><input type="radio" name="defaultHome" value="marketing" checked /> 产品中心</label>
+              <label><input type="radio" name="defaultHome" value="portal" /> 主控台总览</label>
+            </div>
+          </div>
+          <div class="toolbar">
+            <button type="submit" class="btn btn-primary">保存</button>
+            <button type="button" id="resetBtn" class="btn btn-secondary">恢复默认首页</button>
+          </div>
+        </form>
+      </section>
+      <section class="panel">
+        <div class="panel-header deploy-section-header">
+          <div>
+            <h2>管理员密码</h2>
+            <p class="muted">与安装目录 <code>.env</code> 中 <code>PORTAL_ADMIN_PASSWORD</code> 一致（默认 <code>admin</code>）。</p>
+          </div>
+        </div>
+        <div class="form-row">
+          <label for="adminPassword">密码</label>
+          <div class="password-field-wrap">
+            <input id="adminPassword" type="password" placeholder="默认 admin" autocomplete="off" />
+            <button type="button" id="toggleAdminPasswordBtn" class="btn btn-secondary password-toggle-btn" aria-pressed="false">显示</button>
+          </div>
+          <p class="muted form-hint">保存在本浏览器会话中，关闭标签页后需重新填写。</p>
+        </div>
+        <div class="toolbar">
+          <button type="button" id="saveAdminPasswordBtn" class="btn btn-primary">保存密码</button>
+          <button type="button" id="clearAdminPasswordBtn" class="btn btn-secondary">清除</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-header deploy-section-header">
+          <div>
+            <h2>隧道</h2>
+            <p class="muted">把已安装服务公布到 Cloudflare。一行一个开关。</p>
+          </div>
+        </div>
+        <div class="toolbar">
+          <a class="btn btn-primary" href="/tunnel.html">打开隧道设置</a>
+        </div>
+      </section>
+    </section>
   </main>
+
+  <nav class="mobile-nav" aria-label="手机主导航">
+    <button type="button" data-nav-panel="overview">总览</button>
+    <button type="button" data-nav-panel="deploy">安装</button>
+    <button type="button" data-nav-panel="settings">设置</button>
+  </nav>
+
   <footer class="site-footer">
     <p>Family Smart Center · 局域网家庭服务门户 <span id="portalVersion" class="portal-version">v26.830.1715</span></p>
   </footer>

@@ -5,40 +5,41 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>家庭智能中心 · 产品中心</title>
   <link rel="stylesheet" href="/css/portal.css" />
+  <link rel="stylesheet" href="/css/console.css" />
 </head>
-<body>
+<body class="console-app marketing-app">
   <header class="site-header">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true">F</span>
       Family<span>AI</span> · 家庭智能中心
     </div>
-    <nav class="site-nav">
-      <a href="/" data-nav="home">首页</a>
-      <a href="/marketing.html" data-nav="marketing">产品中心</a>
-      <a href="/portal.html" data-nav="portal">管理中心</a>
-      <a href="/deploy.html" data-nav="deploy">安装升级</a>
-      <a href="/settings.html" data-nav="settings">设置</a>
+    <nav class="site-nav marketing-nav" aria-label="站点导航">
+      <a href="/#overview" data-nav="portal">主控台</a>
+      <a href="/marketing.html" data-nav="marketing" class="active">产品中心</a>
+      <a href="/#deploy" data-nav="deploy">安装升级</a>
+      <a href="/#settings" data-nav="settings">设置</a>
     </nav>
   </header>
+
   <main class="page page-marketing">
-    <section class="hero">
-      <span class="page-eyebrow">Family Smart · LAN</span>
-      <h1>家里的智能服务，连上 Wi‑Fi 就能用</h1>
-      <p>
-        作业看板、成长激励、家庭数据与影音库，都运行在你自己的电脑上。
-        不依赖公网，数据留在局域网内，家人用手机或浏览器即可访问。
-      </p>
-    </section>
+    <header class="console-hero">
+      <h1>家里的智能服务</h1>
+      <p>连上同一 Wi‑Fi 就能用。数据留在局域网，不依赖公网。</p>
+      <div class="marketing-hero-actions">
+        <a class="btn btn-primary" href="/#overview">打开主控台</a>
+        <a class="btn btn-secondary" href="/#deploy">去安装升级</a>
+      </div>
+    </header>
 
     <section class="marketing-section">
       <header class="marketing-section-head">
         <h2>家庭服务一览</h2>
-        <p class="muted">家庭服务统一列出；同一 Wi‑Fi 下用浏览器访问对应端口。</p>
+        <p class="muted">同一 Wi‑Fi 下用浏览器访问对应端口；已安装的可直接打开。</p>
       </header>
       <div class="product-showcase-grid" id="productShowcaseGrid">
         <article class="product-showcase-card" data-product-id="family_smart_apps_web">
           <div class="product-showcase-top">
-            <span class="product-showcase-icon" aria-hidden="true">📱</span>
+            <span class="product-showcase-icon" aria-hidden="true">App</span>
             <div class="product-showcase-title">
               <h3>家庭 App · Web 看板</h3>
               <span class="product-showcase-port">端口 :18027</span>
@@ -52,13 +53,13 @@
           </ul>
           <div class="product-showcase-foot">
             <span class="muted">日常浏览 · 孩子与家长</span>
-            <a class="product-open-link hidden" href="#" target="_blank" rel="noopener">打开看板</a>
+            <a class="product-open-link btn btn-secondary btn-sm hidden" href="#" target="_blank" rel="noopener">打开看板</a>
           </div>
         </article>
 
         <article class="product-showcase-card" data-product-id="family_smart_datacenter">
           <div class="product-showcase-top">
-            <span class="product-showcase-icon" aria-hidden="true">🗄️</span>
+            <span class="product-showcase-icon" aria-hidden="true">Data</span>
             <div class="product-showcase-title">
               <h3>家庭智能数据中心</h3>
               <span class="product-showcase-port">端口 :18025</span>
@@ -72,13 +73,13 @@
           </ul>
           <div class="product-showcase-foot">
             <span class="muted">数据层 · 管理员</span>
-            <a class="product-open-link hidden" href="#" target="_blank" rel="noopener">打开后台</a>
+            <a class="product-open-link btn btn-secondary btn-sm hidden" href="#" target="_blank" rel="noopener">打开后台</a>
           </div>
         </article>
 
         <article class="product-showcase-card" data-product-id="family_mediacenter">
           <div class="product-showcase-top">
-            <span class="product-showcase-icon" aria-hidden="true">🎬</span>
+            <span class="product-showcase-icon" aria-hidden="true">Media</span>
             <div class="product-showcase-title">
               <h3>家庭媒体中心</h3>
               <span class="product-showcase-port">端口 :18026</span>
@@ -92,13 +93,13 @@
           </ul>
           <div class="product-showcase-foot">
             <span class="muted">影音 · 全家</span>
-            <a class="product-open-link hidden" href="#" target="_blank" rel="noopener">打开媒体中心</a>
+            <a class="product-open-link btn btn-secondary btn-sm hidden" href="#" target="_blank" rel="noopener">打开媒体中心</a>
           </div>
         </article>
 
         <article class="product-showcase-card" data-product-id="family_cart">
           <div class="product-showcase-top">
-            <span class="product-showcase-icon" aria-hidden="true">🛒</span>
+            <span class="product-showcase-icon" aria-hidden="true">Cart</span>
             <div class="product-showcase-title">
               <h3>电商查券转链</h3>
               <span class="product-showcase-port">端口 :18028</span>
@@ -112,13 +113,13 @@
           </ul>
           <div class="product-showcase-foot">
             <span class="muted">工具 · 家长</span>
-            <a class="product-open-link hidden" href="#" target="_blank" rel="noopener">打开服务</a>
+            <a class="product-open-link btn btn-secondary btn-sm hidden" href="#" target="_blank" rel="noopener">打开服务</a>
           </div>
         </article>
 
         <article class="product-showcase-card" data-product-id="family_game_box">
           <div class="product-showcase-top">
-            <span class="product-showcase-icon" aria-hidden="true">🎮</span>
+            <span class="product-showcase-icon" aria-hidden="true">Game</span>
             <div class="product-showcase-title">
               <h3>家庭游戏盒</h3>
               <span class="product-showcase-port">端口 :18029</span>
@@ -132,12 +133,13 @@
           </ul>
           <div class="product-showcase-foot">
             <span class="muted">休闲 · 全家</span>
-            <a class="product-open-link hidden" href="#" target="_blank" rel="noopener">打开游戏盒</a>
+            <a class="product-open-link btn btn-secondary btn-sm hidden" href="#" target="_blank" rel="noopener">打开游戏盒</a>
           </div>
         </article>
+
         <article class="product-showcase-card" data-product-id="family_guard">
           <div class="product-showcase-top">
-            <span class="product-showcase-icon" aria-hidden="true">🛡️</span>
+            <span class="product-showcase-icon" aria-hidden="true">Guard</span>
             <div class="product-showcase-title">
               <h3>家庭守护</h3>
               <span class="product-showcase-port">端口 :18030</span>
@@ -151,7 +153,7 @@
           </ul>
           <div class="product-showcase-foot">
             <span class="muted">管理 · 家长</span>
-            <a class="product-open-link hidden" href="#" target="_blank" rel="noopener">打开家庭守护</a>
+            <a class="product-open-link btn btn-secondary btn-sm hidden" href="#" target="_blank" rel="noopener">打开家庭守护</a>
           </div>
         </article>
       </div>
@@ -163,14 +165,15 @@
       </header>
       <ol class="marketing-steps">
         <li>手机或电脑连接<strong>与服务器相同的 Wi‑Fi</strong></li>
-        <li>浏览器地址栏输入 <code>http://本机局域网IP:端口</code>（端口见上方卡片）</li>
-        <li>门户自身地址为 <code>:18024</code>，即当前产品中心页面</li>
+        <li>浏览器打开 <code>http://本机局域网IP:端口</code>（端口见上方卡片）</li>
+        <li>门户地址为 <code>:18024</code>，可从主控台统一管理</li>
       </ol>
     </section>
   </main>
+
   <footer class="site-footer">
     <p>Family Smart Center · 局域网家庭服务 <span id="portalVersion" class="portal-version">v26.830.1715</span></p>
-    <p class="muted"><a href="/portal.html">管理中心</a> · <a href="/settings.html">设置</a></p>
+    <p class="muted"><a href="/#overview">主控台</a> · <a href="/#settings">设置</a></p>
   </footer>
   <script src="/js/version.js"></script>
   <script type="module" src="/js/marketing.js"></script>

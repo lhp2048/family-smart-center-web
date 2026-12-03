@@ -56,9 +56,10 @@ function renderInstalledCard(product, host) {
 
   card.className = 'product-showcase-card';
   card.dataset.productId = productId;
+  const mark = (product.title || productId || '?').replace(/Family\s*/i, '').trim().slice(0, 4) || 'App';
   card.innerHTML = `
     <div class="product-showcase-top">
-      <span class="product-showcase-icon" aria-hidden="true">📦</span>
+      <span class="product-showcase-icon" aria-hidden="true">${esc(mark)}</span>
       <div class="product-showcase-title">
         <h3>${esc(product.title || productId)}</h3>
         ${port ? `<span class="product-showcase-port">${esc(port)}</span>` : ''}
@@ -68,7 +69,7 @@ function renderInstalledCard(product, host) {
     <div class="product-showcase-foot">
       <span class="muted">已安装</span>
       ${resolved
-        ? `<a class="product-open-link" href="${esc(resolved)}" target="_blank" rel="noopener">打开服务</a>`
+        ? `<a class="product-open-link btn btn-secondary btn-sm" href="${esc(resolved)}" target="_blank" rel="noopener">打开服务</a>`
         : '<span class="muted">暂无入口</span>'}
     </div>
   `;

@@ -10,7 +10,7 @@
       "monorepoPath": "family_smart_center_web",
       "packageType": "static-web",
       "defaultInstallDir": "~/family_smart_center_web",
-      "manifestFile": "family-product.json",
+      "manifestFile": "product.json",
       "portalInstall": "http://127.0.0.1:18024/deploy.html"
     }
   ]

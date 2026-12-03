@@ -1,7 +1,10 @@
 import { esc, setActiveNav, showToast } from './config.js';
 import { authHeaders } from './token.js';
 
-setActiveNav('deploy');
+const isConsoleShell = document.body?.dataset?.shell === 'console';
+if (!isConsoleShell) {
+  setActiveNav('deploy');
+}
 
 const JOB_KEY = 'deployActiveJobId';
 const POLL_MS = 1500;
@@ -13,7 +16,6 @@ const zipFileName = document.getElementById('zipFileName');
 const zipFileZone = document.querySelector('.deploy-file-zone');
 const localPathInput = document.getElementById('localPath');
 const installDirOverride = document.getElementById('installDirOverride');
-const analyzeBtn = document.getElementById('analyzeBtn');
 const previewPanel = document.getElementById('previewPanel');
 const previewBody = document.getElementById('previewBody');
 const confirmBtn = document.getElementById('confirmBtn');
@@ -49,22 +51,28 @@ function resetForNewPackage() {
 zipFileInput?.addEventListener('change', () => {
   const file = zipFileInput.files?.[0];
   if (zipFileName) {
-    zipFileName.textContent = file ? file.name : '未选择任何文件';
+    zipFileName.textContent = file ? file.name : '未选择文件';
   }
   zipFileZone?.classList.toggle('has-file', Boolean(file));
   if (file && localPathInput) {
     localPathInput.value = '';
   }
   resetForNewPackage();
+  if (file) {
+    runAnalyze();
+  }
 });
 
 localPathInput?.addEventListener('change', () => {
   if (localPathInput?.value.trim() && zipFileInput) {
     zipFileInput.value = '';
-    if (zipFileName) zipFileName.textContent = '未选择任何文件';
+    if (zipFileName) zipFileName.textContent = '未选择文件';
     zipFileZone?.classList.remove('has-file');
   }
   resetForNewPackage();
+  if (localPathInput?.value.trim()) {
+    runAnalyze();
+  }
 });
 
 function setInstallDirValue(value) {
@@ -104,8 +112,9 @@ function serviceUrl(item) {
 }
 
 function setJobBusy(busy) {
-  if (analyzeBtn) analyzeBtn.disabled = busy;
   if (confirmBtn) confirmBtn.disabled = busy;
+  if (zipFileInput) zipFileInput.disabled = busy;
+  if (localPathInput) localPathInput.disabled = busy;
 }
 
 function setJobStatus(text, tone = '') {
@@ -171,6 +180,7 @@ function hideActiveJobPanel() {
 
 scrollToLogBtn?.addEventListener('click', () => {
   switchDeployTab('install');
+  setDeployLogExpanded(true);
   deployLogSection?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
@@ -282,6 +292,23 @@ async function pollJobOnce(jobId, { resetLog = false } = {}) {
   return true;
 }
 
+function scrollToDeploySection(el) {
+  if (!el) return;
+  requestAnimationFrame(() => {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+function setDeployLogExpanded(expanded) {
+  deployLogSection?.classList.toggle('deploy-log-collapsed', !expanded);
+  deployLogSection?.classList.toggle('deploy-log-open', expanded);
+}
+
+function openDeployAdvanced() {
+  const advanced = document.getElementById('deployAdvanced');
+  if (advanced) advanced.open = true;
+}
+
 function startJobPolling(jobId, { resume = false, summary = null } = {}) {
   rememberJob(jobId);
   logOffset = 0;
@@ -294,11 +321,13 @@ function startJobPolling(jobId, { resume = false, summary = null } = {}) {
     showActiveJobPanel({ productTitle: resume ? '正在恢复安装任务…' : '安装任务已提交' });
   }
   switchDeployTab('install', { persist: false });
+  setDeployLogExpanded(true);
   if (!resume) {
     appendLogLines(['已提交安装任务，等待执行…'], { replace: true });
   } else {
     appendLogLines(['正在恢复进行中的安装任务…'], { replace: true });
   }
+  scrollToDeploySection(deployLogSection);
 
   const runPoll = (resetLog) => {
     pollJobOnce(jobId, { resetLog }).catch((err) => {
@@ -366,7 +395,7 @@ function renderSkillSummary(item) {
       <div><dt>Agent Skill</dt><dd>${esc(names)}</dd></div>
       <div><dt>安装目标</dt><dd>${targetLabels ? esc(targetLabels) : '—'}</dd></div>
     </div>
-    <p class="muted skill-install-hint">可在 <a href="/portal.html">管理中心</a> 产品卡片一键安装到 WorkBuddy / Cursor。</p>
+    <p class="muted skill-install-hint">可在 <a href="/#overview">主控台总览</a> 一键安装到 WorkBuddy / Cursor。</p>
   `;
 }
 
@@ -535,6 +564,13 @@ installedList?.addEventListener('click', (event) => {
   const restartBtn = event.target.closest('.restart-service-btn');
   if (restartBtn && !restartBtn.disabled) {
     restartProductService(restartBtn.dataset.productId, { isPortal: restartBtn.dataset.isPortal === '1' });
+    return;
+  }
+  const toggle = event.target.closest('[data-toggle-installed]');
+  if (toggle) {
+    const card = toggle.closest('.installed-card');
+    card?.classList.toggle('is-expanded');
+    toggle.setAttribute('aria-expanded', card?.classList.contains('is-expanded') ? 'true' : 'false');
   }
 });
 
@@ -555,34 +591,38 @@ function renderInstalledItem(item) {
   const healthPath = item.healthPath || '/';
   const actions = url
     ? `<div class="installed-card-actions">
-        <a class="btn btn-primary" href="${esc(url)}" target="_blank" rel="noopener">打开服务</a>
-        <a class="btn btn-secondary" href="/portal.html">管理中心</a>
+        <a class="btn btn-primary btn-sm" href="${esc(url)}" target="_blank" rel="noopener">打开</a>
+        <a class="btn btn-secondary btn-sm" href="/#overview">主控台</a>
       </div>`
     : '';
   return `
     <article class="${cardClass}">
-      <div class="deploy-card-head">
-        <div>
-          <h3>${esc(item.title || item.productId)}</h3>
-          <p class="muted">${esc(item.subtitle || '—')} · v${esc(item.version || '?')}</p>
+      <button type="button" class="installed-card-summary" data-toggle-installed aria-expanded="false">
+        <div class="deploy-card-head">
+          <div>
+            <h3>${esc(item.title || item.productId)}</h3>
+            <p class="muted">${esc(item.subtitle || '—')} · v${esc(item.version || '?')}${item.port ? ` · :${esc(String(item.port))}` : ''}</p>
+          </div>
+          <div class="deploy-badges">${runtimeBadges(item)}</div>
         </div>
-        <div class="deploy-badges">${runtimeBadges(item)}</div>
+      </button>
+      <div class="installed-card-detail">
+        <dl class="meta-grid">
+          <div><dt>产品 ID</dt><dd><code>${esc(item.productId)}</code></dd></div>
+          <div><dt>包类型</dt><dd>${esc(packageTypeLabel(item.packageType))}</dd></div>
+          <div><dt>安装目录</dt><dd><code>${esc(item.installDirResolved || item.installDir || '—')}</code></dd></div>
+          <div><dt>端口</dt><dd>${portLink}</dd></div>
+          <div><dt>健康检查</dt><dd><code>${esc(healthPath)}</code></dd></div>
+          <div><dt>服务地址</dt><dd>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>` : '—'}</dd></div>
+          <div><dt>首次安装</dt><dd>${esc(formatDateTime(item.installedAt))}</dd></div>
+          <div><dt>最近更新</dt><dd>${esc(formatDateTime(item.updatedAt))}</dd></div>
+          <div><dt>最近安装包</dt><dd>${item.lastZipName ? esc(item.lastZipName) : '—'}</dd></div>
+        </dl>
+        ${renderMissingFiles(item)}
+        ${renderSkillSummary(item)}
+        ${renderServiceActions(item)}
+        ${actions}
       </div>
-      <dl class="meta-grid">
-        <div><dt>产品 ID</dt><dd><code>${esc(item.productId)}</code></dd></div>
-        <div><dt>包类型</dt><dd>${esc(packageTypeLabel(item.packageType))}</dd></div>
-        <div><dt>安装目录</dt><dd><code>${esc(item.installDirResolved || item.installDir || '—')}</code></dd></div>
-        <div><dt>端口</dt><dd>${portLink}</dd></div>
-        <div><dt>健康检查</dt><dd><code>${esc(healthPath)}</code></dd></div>
-        <div><dt>服务地址</dt><dd>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>` : '—'}</dd></div>
-        <div><dt>首次安装</dt><dd>${esc(formatDateTime(item.installedAt))}</dd></div>
-        <div><dt>最近更新</dt><dd>${esc(formatDateTime(item.updatedAt))}</dd></div>
-        <div><dt>最近安装包</dt><dd>${item.lastZipName ? esc(item.lastZipName) : '—'}</dd></div>
-      </dl>
-      ${renderMissingFiles(item)}
-      ${renderSkillSummary(item)}
-      ${renderServiceActions(item)}
-      ${actions}
     </article>
   `;
 }
@@ -642,50 +682,43 @@ async function loadInstalled() {
 }
 
 function buildPreviewHtml(data) {
-  const m = data.manifest;
-  const skills = m.skills;
-  let skillsHtml = '';
-  if (skills?.items?.length) {
-    const rows = skills.items
-      .map((item) => {
-        const ver = item.version ? ` v${item.version}` : '';
-        return `<li><strong>${esc(item.title || item.id)}</strong>${esc(ver)}${item.description ? ` — ${esc(item.description)}` : ''}</li>`;
-      })
-      .join('');
-    skillsHtml = `
-      <div class="preview-skills">
-        <h3>Agent Skill（${skills.items.length}）</h3>
-        <ul class="skill-preview-list">${rows}</ul>
-        <p class="muted">安装服务后可在<a href="/portal.html">管理中心</a>产品卡片安装到 WorkBuddy / Cursor。</p>
-      </div>`;
-  }
+  const m = data.manifest || {};
+  const skillCount = m.skills?.items?.length || 0;
   const portalRoot = data.portalRoot || portalMeta?.portalRoot;
+  const existing = data.existingRecord || null;
+  const pkgVer = m.version || '?';
+  const localVer = existing?.version || '';
+  const versionLine = existing
+    ? `安装包 <strong>v${esc(pkgVer)}</strong> · 本机已装 <strong>v${esc(localVer || '未知')}</strong>`
+    : `安装包 <strong>v${esc(pkgVer)}</strong> · 本机未安装`;
   const selfUpgradeHtml = m.selfUpgrade
-    ? `<p class="warn-text">门户自升级：zip 将解压到 <code>${esc(data.installDir)}</code>${
-        portalRoot ? `；当前服务运行自 <code>${esc(portalRoot)}</code>` : ''
-      }。解压完成后约 3 秒自动 install + restart，页面可能短暂断开。</p>${
+    ? `<p class="warn-text preview-note">门户自升级 → <code>${esc(data.installDir)}</code>${
+        portalRoot ? `（当前 <code>${esc(portalRoot)}</code>）` : ''
+      }，完成后约 3 秒自动重启。</p>${
         data.selfUpgradeDirHint?.warning
           ? `<p class="warn-text"><strong>路径不一致：</strong>${esc(data.selfUpgradeDirHint.warning)}</p>`
           : ''
       }`
     : '';
+  if (m.selfUpgrade) openDeployAdvanced();
   const actionLabel = actionLabelFrom(data) || '安装';
   return `
-    <p class="action-banner ${data.action === 'upgrade' ? 'upgrade' : 'install'}">
-      建议操作：<strong>${esc(actionLabel)}</strong>
-    </p>
-    <p>${esc(data.message)}</p>
-    <dl class="meta-grid">
-      <div><dt>产品</dt><dd>${esc(m.title)} (<code>${esc(m.id)}</code>)</dd></div>
-      <div><dt>版本</dt><dd>${esc(m.version || '—')}</dd></div>
-      <div><dt>包类型</dt><dd>${esc(packageTypeLabel(m.packageType))}</dd></div>
-      <div><dt>安装目录</dt><dd><code>${esc(data.installDir)}</code></dd></div>
-      <div><dt>端口</dt><dd>${esc(String(data.port || m.port || '—'))}</dd></div>
-      <div><dt>健康检查</dt><dd><code>${esc(m.healthPath || '/')}</code></dd></div>
-    </dl>
-    ${skillsHtml}
-    ${selfUpgradeHtml}
-    <p class="muted">提交后在后台执行，日志会实时更新；刷新页面不会中断安装。</p>
+    <div class="preview-compact-card">
+      <div class="preview-compact-main">
+        <span class="action-banner ${data.action === 'upgrade' ? 'upgrade' : 'install'}">${esc(actionLabel)}</span>
+        <div>
+          <strong class="preview-product">${esc(m.title || m.id)}</strong>
+          <p class="preview-version-line">${versionLine}</p>
+          <p class="muted preview-meta-line">
+            ${esc(packageTypeLabel(m.packageType))}
+            · 端口 ${esc(String(data.port || m.port || '—'))}
+            ${skillCount ? ` · Skill ×${skillCount}` : ''}
+          </p>
+        </div>
+      </div>
+      <p class="preview-dir muted">安装到 <code>${esc(data.installDir)}</code></p>
+      ${selfUpgradeHtml}
+    </div>
   `;
 }
 
@@ -732,7 +765,7 @@ function clearPreview() {
   if (previewBody) previewBody.innerHTML = '';
 }
 
-analyzeBtn?.addEventListener('click', async () => {
+async function runAnalyze() {
   if (deployAuthBlocked) {
     setDeployAuthGate(true);
     return;
@@ -744,7 +777,9 @@ analyzeBtn?.addEventListener('click', async () => {
     const sourceLabel = zipFileInput?.files?.[0]?.name
       || localPathInput?.value.trim()
       || '安装包';
+    setDeployLogExpanded(false);
     appendLogLines([`正在解析: ${sourceLabel}`], { replace: true });
+    setJobBusy(true);
     const res = await fetch('/api/v1/deploy/analyze', {
       method: 'POST',
       headers: authHeaders(),
@@ -755,6 +790,7 @@ analyzeBtn?.addEventListener('click', async () => {
     if (body.logs?.length) appendLogLines(body.logs, { replace: true });
     if (!body.ok) {
       showToast(body.error || '解析失败', 'err');
+      setDeployLogExpanded(true);
       clearPreview();
       return;
     }
@@ -762,15 +798,20 @@ analyzeBtn?.addEventListener('click', async () => {
     setInstallDirValue(body.installDir || '');
     previewBody.innerHTML = buildPreviewHtml(body);
     previewPanel.classList.remove('hidden');
+    scrollToDeploySection(previewPanel);
     const product = body.manifest?.title || body.manifest?.id || '产品';
     const version = body.manifest?.version ? ` v${body.manifest.version}` : '';
+    const local = body.existingRecord?.version ? `（本机 v${body.existingRecord.version}）` : '';
     const label = actionLabelFrom(body) || '安装';
-    showToast(`已解析：${product}${version} · ${label}`, 'ok');
+    showToast(`已解析：${product}${version}${local} · ${label}`, 'ok');
   } catch (err) {
+    setDeployLogExpanded(true);
     appendLogLines(String(err.message || err), { replace: true });
-    showToast('解析失败', 'err');
+    showToast(err.message || '解析失败', 'err');
+  } finally {
+    setJobBusy(false);
   }
-});
+}
 
 cancelPreviewBtn?.addEventListener('click', () => {
   clearPreview();
@@ -824,25 +865,36 @@ confirmBtn?.addEventListener('click', async () => {
   }
 });
 
-const savedTab = sessionStorage.getItem(TAB_KEY);
-if (savedTab === 'installed' || savedTab === 'install') {
-  switchDeployTab(savedTab);
-} else {
-  switchDeployTab('install');
+function restoreDeployTab() {
+  const savedTab = sessionStorage.getItem(TAB_KEY);
+  if (savedTab === 'installed' || savedTab === 'install') {
+    switchDeployTab(savedTab);
+  } else {
+    switchDeployTab('install');
+  }
 }
 
-async function initDeployPage() {
+export async function initDeployPage() {
+  restoreDeployTab();
   const ok = await checkDeployAuth();
   if (ok) {
     await loadDeployData();
   }
 }
 
-initDeployPage();
-
-window.addEventListener('pageshow', async () => {
+export async function refreshDeployAuth() {
   const ok = await checkDeployAuth();
   if (ok && !deployDataLoaded) {
     await loadDeployData();
   }
-});
+}
+
+if (!isConsoleShell) {
+  initDeployPage();
+  window.addEventListener('pageshow', async () => {
+    const ok = await checkDeployAuth();
+    if (ok && !deployDataLoaded) {
+      await loadDeployData();
+    }
+  });
+}

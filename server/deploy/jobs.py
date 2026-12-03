@@ -19,7 +19,11 @@ class JobError(Exception):
 
 
 def jobs_dir(root: Path) -> Path:
-    return root / "data" / "jobs"
+    from server.runtime_paths import portal_runtime_data
+
+    path = portal_runtime_data(root) / "jobs"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 def job_meta_path(root: Path, job_id: str) -> Path:

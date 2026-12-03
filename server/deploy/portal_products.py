@@ -89,7 +89,7 @@ def build_portal_products(
 
     installed = [
         item
-        for item in list_installed(root, probe_runtime=False)
+        for item in list_installed(root, probe_runtime=True)
         if not _is_portal_self(item.get("productId"))
     ]
     installed_by_id = {item["productId"]: item for item in installed}

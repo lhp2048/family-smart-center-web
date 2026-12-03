@@ -9,7 +9,7 @@
   settings.html           门户设置（默认首页）
   portal_server.py        FastAPI 入口
   requirements.txt        Python 依赖
-  family-product.json     产品清单
+  product.json     产品清单
   server/                 Python 服务代码
   scripts/                服务管理脚本（install/start/restart）
   INSTALL.txt             本说明
@@ -51,7 +51,7 @@
   PORTAL_ADMIN_PASSWORD  管理员密码（默认 admin）
 
 运行时数据（首次使用后生成）:
-  data/install-records.json
+  ~/.mxonepeer/services/<productId>.json   全局安装记录（MXONEPEER_SERVICES_DIR 可覆盖）
   site-config.json
 
 日志: ~/Library/Logs/family-smart-center-web/

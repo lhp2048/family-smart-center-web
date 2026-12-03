@@ -1,12 +1,26 @@
-import { fetchPortalConfig, setActiveNav } from './config.js';
+import { fetchPortalConfig } from './config.js';
 
-setActiveNav('home');
+const hash = (location.hash || '').replace(/^#/, '').split('?')[0];
+const deepLink = ['overview', 'deploy', 'settings'].includes(hash);
+
+// 在任何异步 import 之前固定初始面板，避免 hash 竞态把 #deploy 冲成 #overview
+window.__CONSOLE_INITIAL_PANEL__ = deepLink ? hash : 'overview';
 
 try {
-  const config = await fetchPortalConfig();
-  const target = config.defaultHome === 'portal' ? '/portal.html' : '/marketing.html';
-  window.location.replace(target);
+  if (!deepLink) {
+    const config = await fetchPortalConfig();
+    if (config.defaultHome === 'marketing') {
+      window.location.replace('/marketing.html');
+    } else {
+      await import('./console.js');
+    }
+  } else {
+    await import('./console.js');
+  }
 } catch (err) {
-  document.getElementById('fallback').textContent = `配置加载失败：${err.message}，已进入产品中心。`;
-  window.location.replace('/marketing.html');
+  const fallback = document.getElementById('fallback');
+  if (fallback) {
+    fallback.textContent = `配置加载失败：${err.message}，已进入主控台。`;
+  }
+  await import('./console.js');
 }

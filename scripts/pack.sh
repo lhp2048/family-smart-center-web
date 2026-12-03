@@ -21,12 +21,12 @@ if [[ -x "${WEB_ROOT}/.venv/bin/python" ]]; then
 fi
 
 "${PYTHON}" "${SCRIPT_DIR}/bump_manifest_version.py" \
-  --manifest "${WEB_ROOT}/family-product.json" \
+  --manifest "${WEB_ROOT}/product.json" \
   --dist "${DIST}"
 
-"${PYTHON}" "${SCRIPT_DIR}/validate_manifest.py" "${WEB_ROOT}/family-product.json" --dist "${DIST}"
+"${PYTHON}" "${SCRIPT_DIR}/validate_manifest.py" "${WEB_ROOT}/product.json" --dist "${DIST}"
 
-ZIP_NAME="$("${PYTHON}" -c "import json; print(json.load(open('${WEB_ROOT}/family-product.json', encoding='utf-8')).get('zipNameHint', 'family_smart_center_web.zip'))")"
+ZIP_NAME="$("${PYTHON}" -c "import json; print(json.load(open('${WEB_ROOT}/product.json', encoding='utf-8')).get('zipNameHint', 'family_smart_center_web.zip'))")"
 ZIP_FILE="${OUT_DIR}/${ZIP_NAME}"
 mkdir -p "${OUT_DIR}"
 rm -f "${ZIP_FILE}"
@@ -34,7 +34,7 @@ rm -f "${ZIP_FILE}"
 "${PYTHON}" "${SCRIPT_DIR}/make_zip.py" "${DIST}" "${ZIP_FILE}"
 
 "${PYTHON}" "${SCRIPT_DIR}/write_package_info.py" \
-  --manifest "${WEB_ROOT}/family-product.json" \
+  --manifest "${WEB_ROOT}/product.json" \
   --zip "${ZIP_FILE}" \
   --dist "${DIST}"
 

@@ -247,7 +247,7 @@ def restart_product_service(root: Path, product_id: str) -> dict[str, Any]:
     install_dir = Path(str(record.get("installDir") or "")).expanduser()
     manifest = _read_manifest(install_dir)
     if not manifest:
-        raise RestartError("安装目录缺少 family-product.json", logs)
+        raise RestartError("安装目录缺少 product.json", logs)
 
     platform_cfg = _platform_cfg(manifest)
     if not platform_cfg:
@@ -314,7 +314,7 @@ def stop_product_service(root: Path, product_id: str) -> dict[str, Any]:
     install_dir = Path(str(record.get("installDir") or "")).expanduser()
     manifest = _read_manifest(install_dir)
     if not manifest:
-        raise RestartError("安装目录缺少 family-product.json", logs)
+        raise RestartError("安装目录缺少 product.json", logs)
 
     platform_cfg = _platform_cfg(manifest)
     if not platform_cfg:

@@ -48,17 +48,19 @@ copy /Y "%WEB_ROOT%\portal_server.py" "%DIST%\portal_server.py" >nul
 
 copy /Y "%WEB_ROOT%\requirements.txt" "%DIST%\requirements.txt" >nul
 
-copy /Y "%WEB_ROOT%\family-product.json" "%DIST%\family-product.json" >nul
+copy /Y "%WEB_ROOT%\product.json" "%DIST%\product.json" >nul
 
 copy /Y "%WEB_ROOT%\site-config.example.json" "%DIST%\site-config.example.json" >nul
 
 copy /Y "%WEB_ROOT%\.env.example" "%DIST%\.env.example" >nul
 
 copy /Y "%WEB_ROOT%\scripts\ensure_portal_env.py" "%DIST%\scripts\ensure_portal_env.py" >nul
-
-copy /Y "%WEB_ROOT%\data\install-records.example.json" "%DIST%\data\install-records.example.json" >nul
-
-
+copy /Y "%WEB_ROOT%\scripts\install-workbuddy-skill.sh" "%DIST%\scripts\" >nul
+copy /Y "%WEB_ROOT%\scripts\install-skill.sh" "%DIST%\scripts\" >nul
+copy /Y "%WEB_ROOT%\scripts\install-workbuddy-skill.bat" "%DIST%\scripts\" >nul
+copy /Y "%WEB_ROOT%\scripts\install-skill.bat" "%DIST%\scripts\" >nul
+mkdir "%DIST%\skills" 2>nul
+xcopy /E /I /Y "%WEB_ROOT%\skills\family-smart-center" "%DIST%\skills\family-smart-center\" >nul
 
 if exist "%WEB_ROOT%\site-config.json" (
 
@@ -93,7 +95,7 @@ if exist "%WEB_ROOT%\deploy\lib" (
 "%PYTHON%" "%SCRIPT_DIR%normalize_shell.py" "%WEB_ROOT%\deploy" "%SCRIPT_DIR%" "%DIST%"
 if errorlevel 1 exit /b 1
 
-"%PYTHON%" "%SCRIPT_DIR%validate_manifest.py" "%WEB_ROOT%\family-product.json" --dist "%DIST%"
+"%PYTHON%" "%SCRIPT_DIR%validate_manifest.py" "%WEB_ROOT%\product.json" --dist "%DIST%"
 if errorlevel 1 exit /b 1
 
 

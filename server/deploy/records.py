@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
+import platform
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -14,90 +17,146 @@ from server.deploy.status import (
     inspect_install_dir,
 )
 
+# MXOnePeer / Family Smart 共用全局安装记录（不再使用 data/install-records.json）
+_PRODUCT_ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
-def records_path(root: Path) -> Path:
-    return root / "data" / "install-records.json"
+
+def global_services_dir() -> Path:
+    override = (os.environ.get("MXONEPEER_SERVICES_DIR") or "").strip()
+    if override:
+        return Path(override).expanduser()
+    return Path.home() / ".mxonepeer" / "services"
 
 
-def load_store(root: Path) -> dict[str, Any]:
-    path = records_path(root)
-    path.parent.mkdir(parents=True, exist_ok=True)
+def record_path(product_id: str) -> Path:
+    return global_services_dir() / f"{product_id}.json"
+
+
+def _validate_product_id(product_id: str) -> str:
+    text = str(product_id or "").strip()
+    if not text or not _PRODUCT_ID_RE.match(text):
+        raise ValueError(
+            f"product id 无效（仅允许字母、数字、下划线、连字符）: {product_id!r}"
+        )
+    return text
+
+
+def _default_service_script() -> str:
+    return "service.bat" if platform.system().lower() == "windows" else "service.sh"
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _read_record_file(path: Path) -> dict[str, Any] | None:
     if not path.is_file():
-        return {"records": []}
-    data = json.loads(path.read_text(encoding="utf-8"))
-    if not isinstance(data, dict) or not isinstance(data.get("records"), list):
-        return {"records": []}
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    product_id = str(data.get("productId") or path.stem).strip()
+    if not _PRODUCT_ID_RE.match(product_id):
+        return None
+    data["productId"] = product_id
     return data
 
 
-def save_store(root: Path, store: dict[str, Any]) -> None:
-    path = records_path(root)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(store, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+def load_store(root: Path | None = None) -> dict[str, Any]:
+    """Load all global service records. `root` kept for call-site compatibility."""
+    del root
+    directory = global_services_dir()
+    directory.mkdir(parents=True, exist_ok=True)
+    records: list[dict[str, Any]] = []
+    for path in sorted(directory.glob("*.json")):
+        item = _read_record_file(path)
+        if item:
+            records.append(item)
+    records.sort(key=lambda item: item.get("title") or item.get("productId") or "")
+    return {"records": records}
 
 
-def find_record(root: Path, product_id: str) -> dict[str, Any] | None:
-    for item in load_store(root)["records"]:
-        if item.get("productId") == product_id:
-            return item
-    return None
+def find_record(root: Path | None, product_id: str) -> dict[str, Any] | None:
+    del root
+    try:
+        product_id = _validate_product_id(product_id)
+    except ValueError:
+        return None
+    return _read_record_file(record_path(product_id))
 
 
 def upsert_record(
-    root: Path,
+    root: Path | None,
     manifest: dict[str, Any],
     *,
     install_dir: str,
     port: int | None,
-    zip_name: str,
-    action: str,
+    zip_name: str = "",
+    action: str = "install",
+    service_script: str | None = None,
 ) -> dict[str, Any]:
-    store = load_store(root)
-    records: list[dict[str, Any]] = store["records"]
-    now = datetime.now(timezone.utc).isoformat()
-    product_id = manifest["id"]
-    existing = next((item for item in records if item.get("productId") == product_id), None)
+    del root, action
+    product_id = _validate_product_id(str(manifest["id"]))
+    now = _utc_now()
+    existing = _read_record_file(record_path(product_id))
+    installed_at = now
+    if existing and existing.get("installedAt"):
+        installed_at = str(existing["installedAt"])
 
-    payload = {
+    resolved_dir = str(Path(install_dir).expanduser().resolve())
+    port_value = port if port is not None else manifest.get("port")
+    try:
+        port_int = int(port_value) if port_value not in (None, "") else 0
+    except (TypeError, ValueError):
+        port_int = 0
+
+    payload: dict[str, Any] = {
         "productId": product_id,
-        "title": manifest["title"],
-        "subtitle": manifest.get("subtitle") or "",
-        "version": manifest.get("version") or "",
-        "installDir": install_dir,
-        "port": port or manifest.get("port"),
-        "healthPath": manifest.get("healthPath") or "/",
-        "validateFiles": list(manifest.get("validateFiles") or ["index.html"]),
-        "skills": manifest.get("skills"),
-        "lastZipName": zip_name,
+        "title": str(manifest.get("title") or product_id),
+        "subtitle": str(manifest.get("subtitle") or ""),
+        "version": str(manifest.get("version") or ""),
+        "installDir": resolved_dir,
+        "port": port_int,
+        "healthPath": str(manifest.get("healthPath") or "/"),
+        "serviceScript": service_script or _default_service_script(),
+        "installedAt": installed_at,
         "updatedAt": now,
     }
+    # 门户扩展字段（节点可忽略）
+    if zip_name:
+        payload["lastZipName"] = zip_name
+    validate_files = manifest.get("validateFiles")
+    if isinstance(validate_files, list) and validate_files:
+        payload["validateFiles"] = [str(item) for item in validate_files]
+    if manifest.get("skills"):
+        payload["skills"] = manifest.get("skills")
 
-    if existing:
-        payload["installedAt"] = existing.get("installedAt") or now
-        if action == "install" and not existing.get("installedAt"):
-            payload["installedAt"] = now
-        records = [item for item in records if item.get("productId") != product_id]
-    else:
-        payload["installedAt"] = now
-
-    records.append(payload)
-    store["records"] = sorted(records, key=lambda item: item.get("title") or item.get("productId"))
-    save_store(root, store)
+    dest = record_path(product_id)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.with_suffix(".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(dest)
     return payload
 
 
-def remove_record(root: Path, product_id: str) -> bool:
-    store = load_store(root)
-    before = len(store["records"])
-    store["records"] = [item for item in store["records"] if item.get("productId") != product_id]
-    if len(store["records"]) == before:
+def remove_record(root: Path | None, product_id: str) -> bool:
+    del root
+    try:
+        product_id = _validate_product_id(product_id)
+    except ValueError:
         return False
-    save_store(root, store)
+    path = record_path(product_id)
+    if not path.is_file():
+        return False
+    path.unlink(missing_ok=True)
     return True
 
 
 def resolve_validate_files(record: dict[str, Any], install_dir: Path) -> list[str]:
-    """优先读安装目录内 family-product.json，避免旧 install-records 里错误的 index.html 校验。"""
+    """优先读安装目录内 product.json。"""
     manifest_path = install_dir / MANIFEST_FILENAME
     if is_file_fast(manifest_path):
         try:
@@ -131,7 +190,7 @@ def read_manifest_extras(install_dir: Path) -> dict[str, Any]:
     }
 
 
-def list_installed(root: Path, *, probe_runtime: bool = True) -> list[dict[str, Any]]:
+def list_installed(root: Path | None = None, *, probe_runtime: bool = True) -> list[dict[str, Any]]:
     self_port = current_portal_port()
     drafts: list[dict[str, Any]] = []
     health_checks: list[tuple[int, str]] = []
@@ -142,7 +201,7 @@ def list_installed(root: Path, *, probe_runtime: bool = True) -> list[dict[str, 
         validate_files = resolve_validate_files(record, install_dir)
         extras = read_manifest_extras(install_dir)
         port = record.get("port")
-        port_int = int(port) if port is not None else None
+        port_int = int(port) if port not in (None, "", 0) else None
         health_path = str(extras.get("healthPath") or record.get("healthPath") or "/")
 
         install_info = inspect_install_dir(install_dir, validate_files)

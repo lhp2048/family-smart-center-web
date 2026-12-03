@@ -22,7 +22,7 @@ def test_rejects_absolute_and_drive_and_backslash() -> None:
 
 
 def test_accepts_posix_relative() -> None:
-    assert is_safe_zip_member("family-product.json") is True
+    assert is_safe_zip_member("product.json") is True
     assert is_safe_zip_member("scripts/lib/x.sh") is True
 
 

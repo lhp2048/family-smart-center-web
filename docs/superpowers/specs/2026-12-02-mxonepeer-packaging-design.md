@@ -19,12 +19,12 @@
 
 ### 规则
 
-- zip 根目录直接是产物文件（`family-product.json`、`service.sh` / `service.bat`、`install.*`、`INSTALL.txt` + 业务文件），不套多余外层目录。
+- zip 根目录直接是产物文件（`product.json`、`service.sh` / `service.bat`、`install.*`、`INSTALL.txt` + 业务文件），不套多余外层目录。
 - 路径一律 `/`；跳过 `.DS_Store`、`__pycache__`、`.pyc`；禁止写入绝对路径、`..`、盘符、反斜线、符号链接。
 - 体积上限 512MB。
 - 打包后校验清单：必填 `id` / `title`，`manifestVersion=1`，当前系统对应 `platforms.*.serviceScript` 在产物中存在。
 - Unix 打包统一走 Python zip（`path.relative_to(root).as_posix()`），不再依赖系统 `zip` 命令。
-- `family-product.json` 继续保留门户扩展字段（`packageType`、`skills`、`selfUpgrade`、`build` 等）；节点可忽略。
+- `product.json` 继续保留门户扩展字段（`packageType`、`skills`、`selfUpgrade`、`build` 等）；节点可忽略。
 
 ### 本仓库产物
 
@@ -53,7 +53,7 @@
 
 ### 流程
 
-1. 解析 zip → 读 `family-product.json` → 校验体积、成员路径安全、`validateFiles`、当前系统维护脚本存在。
+1. 解析 zip → 读 `product.json` → 校验体积、成员路径安全、`validateFiles`、当前系统维护脚本存在。
 2. **安装**：解压到目标目录 → 执行 `install` → 写安装记录。
 3. **更新**：备份原安装目录 → 解压覆盖 → 执行 `install` → 再执行 `restart` → 成功后更新记录并删除备份；任一步失败则恢复备份、不改记录，脚本输出作为错误展示。
 4. **卸载**：先跑 `uninstall`，成功后再删记录（保持现有能力，调用方式对齐）。
@@ -133,3 +133,10 @@
 - 已安装但记录丢失的目录：将被视为「未安装」，需重新走安装（或先补记录）；这是严格语义的预期代价。
 - 依赖 `--port` / `--force` 的旧手工习惯需改为改 `.env` 或脚本内部默认值。
 - 其他产品若仍用 bash-only `service.sh`，在节点用 `sh` 调用时可能失败；不在本次改其他仓库，但门户侧已按 `sh` 调用，建议各产品后续对齐。
+
+## 修订（2026-12-02）：清单文件名
+
+MXOnePeer《安装包说明》已将清单从 `family-product.json` 更名为 `product.json`。
+
+- 门户解析/安装/打包**只认** `product.json`（策略 A，无旧名回退）。
+- 本仓库根清单与模板同步改名为 `product.json` / `product.template.json`。

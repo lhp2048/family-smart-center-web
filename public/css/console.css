@@ -1,0 +1,1195 @@
+/* 主控台浅色家用主题（body.console-app）——覆盖 portal.css 变量与关键控件 */
+
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500;9..40,600;9..40,700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap");
+
+body.console-app {
+  --bg-deep: #eef1ec;
+  --bg: #f3f5f2;
+  --bg-card: #ffffff;
+  --bg-elevated: #fafbf9;
+  --bg-input: #f7f9f6;
+  --text: #1a211c;
+  --text-muted: #5c6b62;
+  --primary: #2f6f4e;
+  --primary-strong: #245a3f;
+  --secondary: #3d8f64;
+  --border: #d5ddd6;
+  --border-strong: rgba(47, 111, 78, 0.35);
+  --success: #2f6f4e;
+  --warning: #b45309;
+  --danger: #c45c5c;
+  --radius: 18px;
+  --radius-sm: 12px;
+  --shadow: 0 12px 40px rgba(26, 33, 28, 0.08);
+  --shadow-sm: 0 6px 18px rgba(26, 33, 28, 0.06);
+  --max-width: 1120px;
+  --header-h: auto;
+  --scrollbar-thumb: #2f6f4e;
+  --scrollbar-thumb-hover: #3d8f64;
+  --scrollbar-track: #e8ece6;
+  --accent-soft: #e4f0e8;
+
+  font-family: "DM Sans", "Noto Sans SC", system-ui, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(ellipse 70% 45% at 10% -10%, #dce8df 0%, transparent 55%),
+    radial-gradient(ellipse 50% 40% at 100% 0%, #e7ebe4 0%, transparent 50%),
+    var(--bg);
+  background-attachment: fixed;
+  color-scheme: light;
+  padding-bottom: 72px;
+}
+
+body.console-app .site-header {
+  position: sticky;
+  top: 12px;
+  z-index: 100;
+  margin: 12px auto 0;
+  max-width: var(--max-width);
+  height: auto;
+  padding: 12px 14px 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+body.console-app .brand-mark {
+  background: var(--primary);
+  box-shadow: none;
+  color: #fff;
+  border-radius: 12px;
+}
+
+body.console-app a.brand {
+  text-decoration: none;
+  color: inherit;
+}
+
+body.console-app .brand span {
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  color: var(--primary);
+}
+
+body.console-app .console-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-soft, #e8ece6);
+  background: #e8ece6;
+  border-radius: 14px;
+}
+
+body.console-app .console-tabs a,
+body.console-app .console-tabs button {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  padding: 10px 16px;
+  border-radius: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+body.console-app .console-tabs button.active {
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(26, 33, 28, 0.08);
+}
+
+body.console-app .console-extra {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 8px 10px;
+}
+
+body.console-app .console-extra:hover {
+  color: var(--text);
+}
+
+body.console-app .tunnel-section-title {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+body.console-app .tunnel-picker {
+  display: flex;
+  flex-direction: column;
+}
+
+body.console-app .tunnel-choice {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+body.console-app .tunnel-choice:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+body.console-app .tunnel-choice span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body.console-app .tunnel-create {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+body.console-app .tunnel-create input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font: inherit;
+}
+
+body.console-app .tunnel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+body.console-app .tunnel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(180px, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+body.console-app .tunnel-row:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+body.console-app .tunnel-copy p {
+  margin: 4px 0 0;
+}
+
+body.console-app .tunnel-host {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font: inherit;
+}
+
+body.console-app .tunnel-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  body.console-app .tunnel-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+body.console-app .page {
+  padding-top: 20px;
+  padding-bottom: 24px;
+}
+
+body.console-app .console-hero {
+  margin: 8px 0 18px;
+  text-align: left;
+  padding: 0;
+}
+
+body.console-app .console-hero h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.7rem, 3.2vw, 2.25rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+body.console-app .console-hero p {
+  margin: 0;
+  max-width: 40em;
+  color: var(--text-muted);
+  font-size: 1.02rem;
+}
+
+body.console-app .overview-summary {
+  margin-bottom: 18px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 18px;
+}
+
+body.console-app .console-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+body.console-app .console-stat {
+  flex: 1;
+  min-width: 88px;
+  background: #f7f9f6;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+body.console-app .console-stat b {
+  display: block;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+body.console-app .console-stat span {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+body.console-app .host-status {
+  margin-bottom: 0;
+}
+
+body.console-app .host-status-loading {
+  padding: 4px 0 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+body.console-app .host-status-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+body.console-app .host-kicker {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+body.console-app .host-title {
+  margin: 0;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+body.console-app .host-sub {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+}
+
+body.console-app .host-meta {
+  display: grid;
+  gap: 8px;
+  min-width: 160px;
+}
+
+body.console-app .host-meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 0.88rem;
+}
+
+body.console-app .host-meta span {
+  color: var(--text-muted);
+}
+
+body.console-app .host-meta strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+body.console-app .host-meters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+body.console-app .summary-services {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+body.console-app .summary-services-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+
+body.console-app .host-meter {
+  padding: 12px;
+  border-radius: 14px;
+  background: #f7f9f6;
+  border: 1px solid transparent;
+}
+
+body.console-app .host-meter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+}
+
+body.console-app .host-meter-head strong {
+  font-variant-numeric: tabular-nums;
+}
+
+body.console-app .host-meter-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8e2;
+  overflow: hidden;
+}
+
+body.console-app .host-meter-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width 0.35s ease;
+}
+
+body.console-app .host-meter.is-warn .host-meter-track span {
+  background: var(--warning);
+}
+
+body.console-app .host-meter.is-danger .host-meter-track span {
+  background: var(--danger);
+}
+
+body.console-app .host-meter-detail {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+  word-break: break-all;
+}
+
+@media (max-width: 860px) {
+  body.console-app .host-meters {
+    grid-template-columns: 1fr;
+  }
+}
+
+body.console-app .overview-layout {
+  display: grid;
+  grid-template-columns: 1fr minmax(300px, 360px);
+  gap: 16px;
+  align-items: start;
+}
+
+body.console-app .service-list,
+body.console-app .service-drawer {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+body.console-app .service-list {
+  overflow: hidden;
+}
+
+body.console-app .service-list-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: #fafbf9;
+}
+
+body.console-app .service-list-head h2 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+body.console-app .service-filters {
+  display: flex;
+  gap: 4px;
+}
+
+body.console-app .service-filters button {
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+body.console-app .service-filters button.active {
+  background: var(--accent-soft);
+  color: var(--primary);
+}
+
+body.console-app .service-row {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 16px 18px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+body.console-app .service-row:last-child {
+  border-bottom: 0;
+}
+
+body.console-app .service-row:hover {
+  background: #f7f9f6;
+}
+
+body.console-app .service-row.selected {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+body.console-app .service-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.72rem;
+  background: #e8ece6;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+body.console-app .service-icon.ok {
+  background: #d9ebe0;
+  color: var(--primary);
+}
+
+body.console-app .service-icon.warn {
+  background: #f6e7d4;
+  color: var(--warning);
+}
+
+body.console-app .service-icon.off {
+  background: #e8ece8;
+  color: #8a9690;
+}
+
+body.console-app .service-meta .name {
+  font-weight: 600;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
+body.console-app .service-meta .sub {
+  margin-top: 2px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+body.console-app .service-drawer {
+  padding: 20px;
+  position: sticky;
+  top: 88px;
+  min-height: 360px;
+}
+
+body.console-app .drawer-kicker {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+body.console-app .service-drawer h3 {
+  margin: 0 0 6px;
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+}
+
+body.console-app .drawer-desc {
+  margin: 0 0 14px;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+body.console-app .drawer-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+body.console-app .drawer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+body.console-app .drawer-empty {
+  color: var(--text-muted);
+  padding: 24px 4px;
+}
+
+body.console-app .btn {
+  border-radius: 12px;
+}
+
+body.console-app .btn-primary {
+  background: var(--primary);
+  box-shadow: none;
+}
+
+body.console-app .btn-primary:hover {
+  background: var(--primary-strong);
+  box-shadow: none;
+  color: #fff;
+}
+
+body.console-app .btn-secondary {
+  background: #fff;
+  border-color: var(--border);
+}
+
+body.console-app .btn-secondary:hover {
+  background: #f7f9f6;
+}
+
+body.console-app .btn-ghost {
+  background: #e8ece6;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+
+body.console-app .btn:hover {
+  transform: none;
+}
+
+body.console-app .badge {
+  border-radius: 999px;
+}
+
+body.console-app .badge.ok {
+  background: var(--accent-soft);
+  color: var(--primary);
+}
+
+body.console-app .badge.warn {
+  background: #f8ead8;
+  color: var(--warning);
+}
+
+body.console-app .badge.muted,
+body.console-app .badge.off {
+  background: #ecefec;
+  color: #8a9690;
+}
+
+body.console-app .skill-panel {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  margin-top: 4px;
+}
+
+body.console-app .skill-select,
+body.console-app .form-row input,
+body.console-app .form-row select,
+body.console-app .deploy-input-wrap input,
+body.console-app #adminPassword {
+  background: #fafbf9;
+  border-color: var(--border);
+  color: var(--text);
+  border-radius: 12px;
+}
+
+body.console-app .panel {
+  background: #fff;
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+body.console-app .deploy-workspace,
+body.console-app .deploy-tab-bar {
+  background: #fff;
+}
+
+body.console-app .deploy-file-zone {
+  background: #f7faf7;
+  border-color: #b7c7bc;
+}
+
+body.console-app .site-footer {
+  border-top: 0;
+  color: var(--text-muted);
+  padding-bottom: 24px;
+}
+
+body.console-app .console-panel[hidden],
+body.console-app [hidden] {
+  display: none !important;
+}
+
+body.console-app .mobile-nav {
+  display: none;
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 120;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 6px;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(10px);
+}
+
+body.console-app .mobile-nav button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 12px 8px;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+body.console-app .mobile-nav button.active {
+  background: var(--accent-soft);
+  color: var(--primary);
+}
+
+/* 手机：抽屉为底部 sheet */
+body.console-app .drawer-backdrop {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  body.console-app {
+    padding-bottom: 88px;
+  }
+
+  body.console-app .console-tabs,
+  body.console-app .console-extra {
+    display: none;
+  }
+
+  body.console-app .mobile-nav {
+    display: flex;
+  }
+
+  body.console-app .overview-layout {
+    grid-template-columns: 1fr;
+  }
+
+  body.console-app .service-drawer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    z-index: 140;
+    min-height: 0;
+    max-height: min(78vh, 640px);
+    border-radius: 20px 20px 0 0;
+    transform: translateY(110%);
+    transition: transform 0.28s ease;
+    overflow: auto;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+
+  body.console-app .service-drawer.is-open {
+    transform: translateY(0);
+  }
+
+  body.console-app .drawer-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 130;
+    background: rgba(26, 33, 28, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+
+  body.console-app .drawer-backdrop.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  body.console-app .drawer-close {
+    display: block;
+    width: 100%;
+    margin-bottom: 12px;
+    border: 0;
+    background: #e8ece6;
+    color: var(--text-muted);
+    font: inherit;
+    font-weight: 600;
+    padding: 10px;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+}
+
+@media (min-width: 861px) {
+  body.console-app .drawer-close {
+    display: none;
+  }
+}
+
+/* 安装页渐进式精简 */
+body.console-app .console-hero-compact {
+  margin-bottom: 12px;
+}
+
+body.console-app .console-hero-compact h1 {
+  font-size: clamp(1.4rem, 2.6vw, 1.75rem);
+}
+
+body.console-app .console-hero-compact p {
+  font-size: 0.92rem;
+}
+
+body.console-app .deploy-workspace-slim {
+  padding: 0;
+  overflow: hidden;
+}
+
+body.console-app .deploy-workspace-slim .deploy-tab-panel {
+  padding: 16px 18px 20px;
+}
+
+body.console-app .deploy-step {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.console-app .deploy-step-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+body.console-app .deploy-step-label > span:first-child {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--primary);
+  font-size: 0.78rem;
+}
+
+body.console-app .deploy-log-head {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+body.console-app .deploy-more {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fafbf9;
+  padding: 0 12px;
+}
+
+body.console-app .deploy-more + .deploy-more {
+  margin-top: 8px;
+}
+
+body.console-app .deploy-more summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 10px 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+body.console-app .deploy-more summary::-webkit-details-marker {
+  display: none;
+}
+
+body.console-app .deploy-more[open] summary {
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+
+body.console-app .deploy-more .form-row,
+body.console-app .deploy-more .deploy-input-wrap,
+body.console-app .deploy-more .deploy-block-desc,
+body.console-app .deploy-more .deploy-runtime-hint {
+  margin-bottom: 10px;
+}
+
+body.console-app .preview-compact-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: #f7f9f6;
+  border: 1px solid var(--border);
+}
+
+body.console-app .preview-compact-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+body.console-app .preview-compact-main .action-banner {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+
+body.console-app .preview-product {
+  display: block;
+  font-size: 1.05rem;
+}
+
+body.console-app .preview-version-line {
+  margin: 6px 0 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+body.console-app .preview-version-line strong {
+  font-weight: 700;
+}
+
+body.console-app .preview-meta-line,
+body.console-app .preview-dir {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+}
+
+body.console-app .preview-note {
+  margin: 10px 0 0;
+  font-size: 0.86rem;
+}
+
+body.console-app .deploy-confirm-bar {
+  margin-top: 12px;
+  gap: 8px;
+}
+
+body.console-app .deploy-log-collapsed .deploy-log {
+  display: none;
+}
+
+body.console-app .deploy-log-collapsed .deploy-step-label {
+  margin-bottom: 0;
+  opacity: 0.55;
+}
+
+body.console-app .deploy-log-open .deploy-log {
+  display: block;
+  max-height: 280px;
+}
+
+body.console-app .installed-card-summary {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+body.console-app .installed-card-detail {
+  display: none;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+body.console-app .installed-card.is-expanded .installed-card-detail {
+  display: block;
+}
+
+body.console-app .btn-sm {
+  padding: 8px 12px;
+  font-size: 0.84rem;
+}
+
+body.console-app .active-job-panel {
+  margin-bottom: 12px;
+}
+
+body.console-app .active-job-hint {
+  display: none;
+}
+
+/* 产品中心：与主控台统一浅色风格 */
+body.marketing-app {
+  padding-bottom: 24px;
+}
+
+body.marketing-app .marketing-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  background: #e8ece6;
+  border-radius: 14px;
+}
+
+body.marketing-app .marketing-nav a {
+  border: 0;
+  border-radius: 11px;
+  padding: 10px 14px;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+body.marketing-app .marketing-nav a:hover {
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--text);
+  text-decoration: none;
+}
+
+body.marketing-app .marketing-nav a.active {
+  background: #fff;
+  color: var(--text);
+  box-shadow: 0 2px 8px rgba(26, 33, 28, 0.08);
+  border-color: transparent;
+}
+
+body.marketing-app .page-marketing .console-hero {
+  margin-bottom: 28px;
+}
+
+body.marketing-app .marketing-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+body.marketing-app .marketing-section {
+  margin-top: 8px;
+}
+
+body.marketing-app .marketing-section-head {
+  text-align: left;
+  margin-bottom: 16px;
+}
+
+body.marketing-app .marketing-section-head h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+}
+
+body.marketing-app .marketing-section-head p {
+  margin: 0;
+  max-width: none;
+}
+
+body.marketing-app .product-showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+body.marketing-app .product-showcase-card {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 18px;
+  gap: 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+body.marketing-app .product-showcase-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+body.marketing-app .product-showcase-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow);
+  transform: none;
+}
+
+body.marketing-app .product-showcase-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #e4f0e8;
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border: 0;
+}
+
+body.marketing-app .product-showcase-title h3 {
+  margin: 0;
+  font-size: 1.02rem;
+  letter-spacing: -0.01em;
+}
+
+body.marketing-app .product-showcase-port {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
+body.marketing-app .product-showcase-lead {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+body.marketing-app .product-showcase-list {
+  margin: 0;
+  padding-left: 1.1em;
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+body.marketing-app .product-showcase-list li + li {
+  margin-top: 4px;
+}
+
+body.marketing-app .product-showcase-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+body.marketing-app .product-open-link.btn {
+  color: inherit;
+  text-decoration: none;
+}
+
+body.marketing-app .product-open-link.btn:hover {
+  text-decoration: none;
+}
+
+body.marketing-app .marketing-tips {
+  margin-top: 28px;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+body.marketing-app .marketing-steps {
+  margin: 0;
+  padding-left: 1.2em;
+  color: var(--text);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+body.marketing-app .marketing-steps code {
+  background: #f7f9f6;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 0.86em;
+}
+
+body.marketing-app .site-footer {
+  color: var(--text-muted);
+}
+
+@media (max-width: 720px) {
+  body.marketing-app .marketing-nav {
+    width: 100%;
+  }
+
+  body.marketing-app .site-header {
+    align-items: stretch;
+  }
+}

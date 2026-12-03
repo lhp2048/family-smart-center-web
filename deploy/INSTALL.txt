@@ -2,15 +2,19 @@ Family Smart Center Web Portal — 部署说明 (Windows / Linux / macOS)
 ======================================================================
 
 zip 根目录解压后结构:
-  index.html, portal_server.py, family-product.json, INSTALL.txt
+  index.html, portal_server.py, product.json, INSTALL.txt
   install.bat / install.sh     安装入口（等同 service.* install）
   service.bat / service.sh     服务维护统一入口（REQ：单脚本 + 参数）
   server/          Python 服务
   scripts/         各平台底层脚本
-  data/            运行时数据
+  data/            暂存等运行时数据（安装记录不在此）
 
 默认端口: 18024
 默认监听: 0.0.0.0（允许局域网访问）
+
+安装记录（与 MXOnePeer 共用）:
+  ~/.mxonepeer/services/<productId>.json
+  可用环境变量 MXONEPEER_SERVICES_DIR 覆盖目录
 
 初始配置（推荐）:
   安装目录 .env          首次 install 时从 .env.example 自动生成

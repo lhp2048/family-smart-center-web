@@ -11,6 +11,7 @@
   "monorepoPath": "your_project_dir",
   "validateFiles": [
     "index.html",
+    "product.json",
     "INSTALL.txt",
     "install.bat",
     "install.sh",
